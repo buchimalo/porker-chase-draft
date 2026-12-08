@@ -3414,3 +3414,535 @@ table.tbl tbody tr:hover .round-cell.is-repeat {
         font-size: 18px;
     }
 }
+
+/* ============================================================
+   抽選モーダルのポップテーマ（ポーカー抽選・ネコレース）
+   「順位抽選ルーレット」の見た目に合わせる。
+   クリーム地に水玉、墨の太ふち、ずらした影、Dela Gothic One ＋ M PLUS Rounded。
+   ============================================================ */
+
+#lotteryModal,
+#rouletteModal {
+    --pop-bg: #fff6e8;
+    --pop-dot: #ffe3c2;
+    --pop-card: #fff;
+    --pop-ink: #2d2a2e;
+    --pop-sub: #7d7068;
+    --pop-or: #ffa53a;
+    --pop-sk: #6fa4ec;
+    --pop-mu: #cfae3e;
+    --pop-pk: #ff8fb3;
+    --pop-hit: #fff3a8;
+    --pop-display: "Dela Gothic One", "M PLUS Rounded 1c", sans-serif;
+    --pop-body: "M PLUS Rounded 1c", "Zen Kaku Gothic New", system-ui, sans-serif;
+}
+
+#lotteryModal .modal-content,
+#rouletteModal .modal-content {
+    background: var(--pop-bg) radial-gradient(var(--pop-dot) 2.5px, transparent 3px) 0 0 / 26px 26px;
+    color: var(--pop-ink);
+    border: 3px solid var(--pop-ink);
+    border-radius: 26px;
+    box-shadow: 0 9px 0 var(--pop-ink);
+    font-family: var(--pop-body);
+    overflow: visible;
+}
+
+#lotteryModal .modal-header,
+#rouletteModal .modal-header,
+#lotteryModal .modal-footer,
+#rouletteModal .modal-footer {
+    border: none;
+    background: transparent;
+}
+
+#lotteryModal .modal-header,
+#rouletteModal .modal-header {
+    padding: 18px 22px 4px;
+}
+
+#lotteryModal .modal-title,
+#rouletteModal .modal-title {
+    font-family: var(--pop-display);
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: .02em;
+    color: var(--pop-ink);
+}
+
+#lotteryModal .btn-close,
+#rouletteModal .btn-close {
+    filter: none;
+    opacity: .7;
+}
+
+#lotteryModal .modal-footer,
+#rouletteModal .modal-footer {
+    justify-content: center;
+    gap: 12px;
+    padding: 6px 22px 22px;
+}
+
+/* ボタン */
+#lotteryModal .btn2,
+#rouletteModal .btn2 {
+    min-height: 46px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 2.5px solid var(--pop-ink);
+    background: var(--pop-card);
+    color: var(--pop-ink);
+    font-family: var(--pop-body);
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 4px 0 var(--pop-ink);
+    transition: transform .08s, box-shadow .08s;
+}
+
+#lotteryModal .btn2:active:not(:disabled),
+#rouletteModal .btn2:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--pop-ink);
+}
+
+#lotteryModal .btn2-gold,
+#rouletteModal .btn2-gold {
+    min-width: 200px;
+    background: var(--pop-or);
+    color: #fff;
+    font-family: var(--pop-display);
+    font-weight: 400;
+    font-size: 21px;
+    border-width: 3px;
+    box-shadow: 0 6px 0 var(--pop-ink);
+    -webkit-text-stroke: 1.5px var(--pop-ink);
+    paint-order: stroke fill;
+}
+
+#lotteryModal .btn2-gold:active:not(:disabled),
+#rouletteModal .btn2-gold:active:not(:disabled) {
+    transform: translateY(6px);
+}
+
+#lotteryModal .btn2:disabled,
+#rouletteModal .btn2:disabled {
+    opacity: .45;
+    box-shadow: 0 2px 0 var(--pop-ink);
+}
+
+#lotteryModal .btn2-sm,
+#rouletteModal .btn2-sm {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+}
+
+/* 「指名重複：◯◯」「指名：◯◯（ルーレット①）」の札 */
+#lotteryModal .lottery-target,
+#rouletteModal .roulette-target {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 10px;
+    padding: 5px 18px 6px;
+    background: var(--pop-card);
+    border: 2.5px solid var(--pop-ink);
+    border-radius: 999px;
+    color: var(--pop-sub);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+#lotteryModal .lottery-target strong,
+#rouletteModal .roulette-target strong {
+    margin-left: 4px;
+    color: var(--pop-ink);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+#lotteryModal .lottery-result-note,
+#rouletteModal .roulette-note {
+    margin: 8px 0 0;
+    color: var(--pop-sub);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* ---------- ポーカー: ディーラー ---------- */
+
+#lotteryModal .sd-dealer {
+    position: relative;
+    width: 150px;
+    height: 128px;
+    margin: 2px auto -26px;   /* 前足を卓のふちに掛ける */
+    z-index: 3;
+    pointer-events: none;
+}
+
+#lotteryModal .sd-dealer-cat {
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 90%;
+}
+
+#lotteryModal .sd-dealer-cat svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+#lotteryModal .sd-dealer-cat.is-deal {
+    animation: dealer-bob .5s ease-in-out infinite alternate;
+}
+
+#lotteryModal .sd-dealer-cat.is-crouch {
+    animation: dealer-shiver .09s linear infinite;
+}
+
+#lotteryModal .sd-dealer-cat.is-shock {
+    animation: dealer-jump .35s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+#lotteryModal .sd-dealer-cat.is-win {
+    animation: dealer-hop .38s ease-in-out infinite alternate;
+}
+
+@keyframes dealer-bob {
+    to {
+        transform: translateY(-4px) rotate(-3deg);
+    }
+}
+
+@keyframes dealer-shiver {
+    50% {
+        transform: translateX(2px);
+    }
+}
+
+@keyframes dealer-jump {
+    40% {
+        transform: translateY(-18px) scale(1.06);
+    }
+}
+
+@keyframes dealer-hop {
+    to {
+        transform: translateY(-10px);
+    }
+}
+
+#lotteryModal .sd-dealer-bub {
+    position: absolute;
+    left: 100%;
+    top: 8px;
+    margin-left: 2px;
+    padding: 5px 13px 6px;
+    background: var(--pop-card);
+    border: 3px solid var(--pop-ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--pop-ink);
+    color: var(--pop-ink);
+    font-weight: 800;
+    font-size: 15px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: scale(.4);
+    transform-origin: 0 100%;
+    transition: opacity .15s, transform .25s cubic-bezier(.3, 1.7, .5, 1);
+}
+
+#lotteryModal .sd-dealer-bub::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    bottom: 10px;
+    border: 7px solid transparent;
+    border-right: 10px solid var(--pop-ink);
+    border-left: 0;
+}
+
+#lotteryModal .sd-dealer-bub.on {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ---------- ポーカー: 卓 ---------- */
+
+#lotteryModal .showdown {
+    position: relative;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 34px 12px 12px;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .16), transparent 60%),
+        #2f8f5b;
+    border: 3px solid var(--pop-ink);
+    border-radius: 22px;
+    box-shadow: inset 0 0 0 6px #8a5a2b, inset 0 0 0 9px var(--pop-ink), 0 6px 0 var(--pop-ink);
+    overflow: visible;
+}
+
+#lotteryModal .sd-row {
+    background: rgba(255, 255, 255, .94);
+    border: 2.5px solid var(--pop-ink);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 rgba(45, 42, 46, .55);
+    padding: 9px 12px;
+}
+
+#lotteryModal .sd-row.is-leading {
+    background: #fffbe6;
+}
+
+#lotteryModal .sd-row.is-opening {
+    background: #fff;
+}
+
+#lotteryModal .sd-row.is-winner {
+    background: var(--pop-hit);
+    border-color: var(--pop-ink);
+    box-shadow: 0 4px 0 var(--pop-ink), 0 0 0 4px var(--pop-or);
+}
+
+#lotteryModal .sd-row.is-out {
+    filter: grayscale(.9);
+    opacity: .5;
+}
+
+#lotteryModal .sd-row.is-objector {
+    border-color: #e0302f;
+    box-shadow: 0 4px 0 var(--pop-ink), 0 0 0 4px #e0302f;
+}
+
+#lotteryModal .sd-team {
+    color: var(--pop-ink);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+#lotteryModal .sd-hand {
+    font-family: var(--pop-display);
+    font-weight: 400;
+    font-size: 16px;
+    color: #fff;
+    -webkit-text-stroke: 4px var(--pop-ink);
+    paint-order: stroke fill;
+}
+
+#lotteryModal .sd-row.is-winner .sd-hand {
+    color: var(--pop-or);
+}
+
+/* トランプ */
+#lotteryModal .pcard {
+    width: 38px;
+    height: 54px;
+    border: 2px solid var(--pop-ink);
+    border-radius: 7px;
+    background: #fff;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    font-family: var(--pop-display);
+    font-weight: 400;
+}
+
+#lotteryModal .pcard b {
+    font-size: 17px;
+}
+
+#lotteryModal .pcard.is-back {
+    background:
+        radial-gradient(circle at 50% 50%, #fff 3px, transparent 3.5px) 0 0 / 10px 10px,
+        var(--pop-or);
+}
+
+/* バナー（運命の5枚目・カウントダウン・決着） */
+#lotteryModal .showdown-banner {
+    font-family: var(--pop-display);
+    font-weight: 400;
+    color: #fff;
+    -webkit-text-stroke: 6px var(--pop-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 5px 0 var(--pop-or);
+    letter-spacing: .02em;
+}
+
+#lotteryModal .showdown-banner.is-win {
+    text-shadow: 0 5px 0 var(--pop-pk);
+}
+
+#lotteryModal .showdown-banner.is-comeback {
+    color: var(--pop-hit);
+    text-shadow: 0 5px 0 var(--pop-pk);
+}
+
+#lotteryModal .showdown-banner.is-objection {
+    color: #fff;
+    text-shadow: 0 5px 0 #e0302f;
+}
+
+/* ---------- ネコレース ---------- */
+
+#rouletteModal .race-ground {
+    border-width: 3px;
+    border-radius: 20px;
+    box-shadow: 0 7px 0 #2d2a2e;
+}
+
+#rouletteModal .race-name {
+    font-family: var(--pop-body);
+    font-weight: 800;
+    font-size: 14px;
+    border-radius: 999px;
+    padding: 3px 11px 3px 4px;
+    box-shadow: 0 3px 0 #2d2a2e;
+}
+
+#rouletteModal .race-name b {
+    border-radius: 999px;
+    border: 2px solid #2d2a2e;
+    min-width: 24px;
+}
+
+#rouletteModal .race-rank {
+    font-family: var(--pop-display);
+}
+
+#rouletteModal .race-bub {
+    font-family: var(--pop-body);
+}
+
+/* 当選者を大きく */
+#rouletteModal .roulette-banner {
+    margin: 14px 0 2px;
+    font-family: var(--pop-display);
+    font-weight: 400;
+    font-size: clamp(30px, 6vw, 46px);
+    line-height: 1.15;
+    text-align: center;
+    color: #fff;
+    -webkit-text-stroke: 7px #2d2a2e;
+    paint-order: stroke fill;
+    text-shadow: 0 6px 0 var(--pop-or);
+}
+
+#rouletteModal .roulette-banner.show {
+    color: #fff;
+    animation: pop-banner .45s cubic-bezier(.3, 1.7, .5, 1);
+}
+
+#rouletteModal .roulette-banner.show::after {
+    content: "獲得！";
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 12px 5px;
+    background: var(--pop-pk);
+    border: 3px solid #2d2a2e;
+    border-radius: 14px;
+    box-shadow: 0 4px 0 #2d2a2e;
+    font-size: .55em;
+    vertical-align: middle;
+    -webkit-text-stroke: 3px #2d2a2e;
+    transform: rotate(-4deg);
+}
+
+@keyframes pop-banner {
+    from {
+        transform: scale(.4) rotate(-6deg);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 720px) {
+
+    #lotteryModal .modal-title,
+    #rouletteModal .modal-title {
+        font-size: 18px;
+    }
+
+    #lotteryModal .sd-dealer {
+        width: 118px;
+        height: 100px;
+        margin-bottom: -20px;
+    }
+
+    #lotteryModal .sd-dealer-bub {
+        font-size: 13px;
+    }
+
+    #lotteryModal .pcard {
+        width: 30px;
+        height: 43px;
+    }
+
+    #lotteryModal .pcard b {
+        font-size: 14px;
+    }
+
+    #rouletteModal .race-name {
+        font-size: 12px;
+    }
+}
+
+/* 手札は1列に並べる（折り返すと誰の手か追いにくい） */
+#lotteryModal .sd-cards {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+#lotteryModal .showdown-banner.is-win,
+#lotteryModal .showdown-banner.is-comeback {
+    font-size: clamp(24px, 4.6vw, 34px);
+}
+
+@media (max-width: 991px) {
+    #lotteryModal .sd-row {
+        grid-template-columns: minmax(60px, 118px) 1fr auto;
+        gap: 8px;
+        padding: 8px 9px;
+    }
+
+    #lotteryModal .pcard {
+        width: 31px;
+        height: 45px;
+    }
+
+    #lotteryModal .pcard b {
+        font-size: 14px;
+    }
+
+    #lotteryModal .sd-team {
+        font-size: 13px;
+    }
+
+    #lotteryModal .sd-hand {
+        min-width: 0;
+        font-size: 14px;
+    }
+}
+
+/* スマホ: 役名はカードの下に回して、行からはみ出さないようにする */
+@media (max-width: 480px) {
+    #lotteryModal .sd-row {
+        grid-template-columns: minmax(56px, 84px) 1fr;
+        row-gap: 2px;
+    }
+
+    #lotteryModal .sd-hand {
+        grid-column: 1 / -1;
+        text-align: right;
+        min-height: 0;
+        line-height: 1.2;
+    }
+
+    #lotteryModal .pcard {
+        width: 29px;
+        height: 42px;
+    }
+}

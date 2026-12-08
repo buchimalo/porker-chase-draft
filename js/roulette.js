@@ -159,6 +159,37 @@
     // ボーカル（0番）はマイクを持ったまま。大きく動く場面だけ振り上げる
     const RAISE = { win: 1, dash1: 1, dash2: 1, fall: 1 };
 
+    /* ---------- ポーカー抽選のディーラー ---------- */
+
+    // 緑のサンバイザーと蝶ネクタイ。毛色は元祖ぶちネコのピンク
+    const VISOR = '<g><path d="M178 286Q301 214 424 286L414 312Q301 250 188 312Z" fill="#2fa36b" fill-opacity=".9" stroke="' + INK + '" stroke-width="6.5" stroke-linejoin="round"/>' +
+        '<path d="M200 300Q301 248 402 300" fill="none" stroke="#c9f2da" stroke-width="5" stroke-linecap="round" opacity=".7"/></g>';
+    const BOWTIE = '<g transform="translate(301 504)"><path d="M0 0L-46-24Q-54 0-46 24ZM0 0L46-24Q54 0 46 24Z" fill="#e0302f" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<rect x="-12" y="-12" width="24" height="24" rx="6" fill="#ff6b5c" stroke="' + INK + '" stroke-width="5"/></g>';
+    const HELD_CARD = '<g transform="translate(70 288) rotate(-18)"><rect x="-26" y="-36" width="52" height="72" rx="8" fill="#fff" stroke="' + INK + '" stroke-width="5"/>' +
+        '<text y="-4" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="30" fill="#d1151e">A</text>' +
+        '<text y="26" text-anchor="middle" font-size="26" fill="#d1151e">♥</text></g>';
+
+    const DEALER_POSES = {
+        sit: { armL: -100, armR: -100, eyes: 'open', mouth: 'smile' },
+        blink: { armL: -100, armR: -100, eyes: 'blink', mouth: 'smile' },
+        deal: { armL: -100, armR: -150, eyes: 'happy', mouth: 'smile', heldR: HELD_CARD, tail: 12 },
+        watch: { armL: -112, armR: -112, eyes: 'open', mouth: 'o', look: [0, 7], brow: 6 },
+        crouch: { armL: -62, armR: -62, squash: .1, eyes: 'surprise', mouth: 'o', brow: 6 },
+        open: { armL: -160, armR: -160, eyes: 'sparkle', mouth: 'wide', brow: 6, tail: 20 },
+        shock: { armL: -172, armR: -172, eyes: 'surprise', mouth: 'wide', brow: 10, squash: .04, tail: -24 },
+        win: { armL: -165, armR: -60, eyes: 'happy', mouth: 'wide', tail: 16 }
+    };
+
+    const dealerCache = {};
+    function dealerSvg(pose) {
+        const key = DEALER_POSES[pose] ? pose : 'sit';
+        if (!dealerCache[key]) {
+            dealerCache[key] = catSvg(Object.assign({ skin: '#fddfe6' }, DEALER_POSES[key]), VISOR + BOWTIE);
+        }
+        return dealerCache[key];
+    }
+
     const poseCache = {};
     function poseSvg(i, pose) {
         const key = i + ':' + pose;
@@ -488,10 +519,12 @@
         const rect = st.track.getBoundingClientRect();
         const W = rect.width;
         const laneH = laneHeight(n);
-        const catW = Math.min(laneH * 1.18, 98);
+        // スマホでは走る距離を確保するため、ネコを小さめにする
+        const narrow = W < 480;
+        const catW = Math.min(laneH * 1.18, 98, narrow ? W * 0.17 : 98);
         const catH = catW * 540 / 580;
-        const nameW = Math.min(118, Math.max(70, W * 0.22));
-        const startX = nameW + 8 + catW * 0.42;
+        const nameW = narrow ? Math.max(80, W * 0.27) : Math.min(132, Math.max(86, W * 0.25));
+        const startX = nameW + (narrow ? 8 : 14) + catW * 0.46;
         const finishX = W - 30;
         return { W, laneH, catW, catH, nameW, startX, finishX };
     }
@@ -708,6 +741,7 @@
         render,
         spin,
         highlight,
+        dealerSvg,
         SEG_COLORS: COLORS,
         FINISH_MS
     };
