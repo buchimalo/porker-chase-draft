@@ -1157,18 +1157,54 @@
             winner: null
         };
 
-        const isRl = D.isRouletteName(target.name);
+        lotteryCtx.kind = 'poker';
+        lotteryCtx.isRl = D.isRouletteName(target.name);
         document.getElementById('lottery-player').textContent = target.name;
-        document.getElementById('showdown').innerHTML = '';
+        const board = document.getElementById('showdown');
+        board.innerHTML = '';
+        board.className = 'showdown';
         document.getElementById('showdown-banner').className = 'showdown-banner';
         document.getElementById('showdown-banner').textContent = '';
-        document.getElementById('lottery-note').textContent =
-            lotteryCtx.teams.map(t => t.name).join(' / ') + ' の ' + lotteryCtx.teams.length + 'チームでポーカー勝負' +
-            (isRl ? '（勝った1チームだけがルーレットを回せます）' : '');
+        renderLotteryKinds();
+        document.getElementById('btn-spin').textContent = '勝負！';
         document.getElementById('btn-spin').disabled = false;
         document.getElementById('btn-apply-lottery').disabled = true;
 
         new bootstrap.Modal(document.getElementById('lotteryModal')).show();
+    }
+
+    /* ---------- 抽選の種類（ポーカー・封筒・あみだ・ガラガラ・ビーチフラッグ） ---------- */
+
+    function kindInfo(kind) {
+        const K = (window.Showdown && Showdown.KINDS) || {};
+        return K[kind] || { title: 'ポーカー勝負', short: 'ポーカー', icon: '', note: 'カードの役で勝負' };
+    }
+
+    function renderLotteryKinds() {
+        const box = document.getElementById('lottery-kinds');
+        if (!box || !lotteryCtx) return;
+        const order = (window.Showdown && Showdown.KIND_ORDER) || ['poker'];
+        box.innerHTML = order.map(k => {
+            const info = kindInfo(k);
+            return '<button type="button" class="lk-btn' + (k === lotteryCtx.kind ? ' is-on' : '') + '" data-kind="' + k + '" role="radio" aria-checked="' + (k === lotteryCtx.kind) + '">' +
+                '<span class="lk-i">' + info.icon + '</span>' + D.esc(info.short) + '</button>';
+        }).join('');
+        box.classList.remove('is-locked');
+        box.onclick = e => {
+            const btn = e.target.closest('.lk-btn');
+            if (!btn || !lotteryCtx || lotteryCtx.running) return;
+            lotteryCtx.kind = btn.dataset.kind;
+            renderLotteryKinds();
+        };
+        const info = kindInfo(lotteryCtx.kind);
+        const title = document.querySelector('#lotteryModal .modal-title');
+        if (title) title.textContent = '【抽選】 ' + info.title;
+        // 結果が出る前だけ説明を差し替える（結果の説明は消さない）
+        if (!lotteryCtx.winner) {
+            document.getElementById('lottery-note').textContent =
+                lotteryCtx.teams.map(t => t.name).join(' / ') + ' の ' + lotteryCtx.teams.length + 'チームで' + info.title + '。' + info.note +
+                (lotteryCtx.isRl ? '（勝った1チームだけがルーレットを回せます）' : '');
+        }
     }
 
     /* ---------- ポーカー勝負の演出 ---------- */
@@ -1248,7 +1284,9 @@
         spinBtn.disabled = true;
         applyBtn.disabled = true;
 
-        const packet = Showdown.deal(lotteryCtx.teams, { dramaChance: 0.35 });
+        const kinds = document.getElementById('lottery-kinds');
+        if (kinds) kinds.classList.add('is-locked');
+        const packet = Showdown.deal(lotteryCtx.teams, { dramaChance: 0.35, kind: lotteryCtx.kind });
         lotteryCtx.winner = packet.winner;
         lotteryCtx.packet = packet;
         publishShowdown(packet);
@@ -1257,8 +1295,9 @@
 
         applyBtn.disabled = false;
         spinBtn.disabled = false;
-        spinBtn.textContent = '配り直す';
+        spinBtn.textContent = lotteryCtx.kind === 'poker' ? '配り直す' : 'もう一回';
         lotteryCtx.running = false;
+        if (kinds) kinds.classList.remove('is-locked');
     }
 
     function applyLottery() {

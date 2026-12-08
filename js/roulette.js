@@ -894,6 +894,7 @@
         spin,
         highlight,
         dealerSvg,
+        poseSvg,
         stopBgm,
         SEG_COLORS: COLORS,
         FINISH_MS

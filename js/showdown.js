@@ -732,6 +732,23 @@
         const fit = len >= 9 ? ' is-xlong' : len >= 7 ? ' is-long' : '';
         el.innerHTML = '<span class="sd-hand-t' + fit + '"></span>';
         el.firstChild.textContent = t;
+        requestAnimationFrame(() => fitHand(el));
+    }
+
+    // 役名が枠より長いときだけ、枠に収まるまで文字を縮める（画面幅が狭いとき用）。
+    // 勝者の行は決着で文字が大きくなるので、決着後にも呼び直す
+    function fitHand(el) {
+        const span = el && el.firstElementChild;
+        if (!span || !span.isConnected) return;
+        span.style.fontSize = '';
+        const room = el.clientWidth, w = span.offsetWidth;
+        if (room > 0 && w > room) {
+            span.style.fontSize = Math.floor(parseFloat(getComputedStyle(span).fontSize) * room / w) + 'px';
+        }
+    }
+
+    function fitHands(board) {
+        requestAnimationFrame(() => { if (board) board.querySelectorAll('.sd-hand').forEach(fitHand); });
     }
 
     // 同じ役どうしでも勝因が分かるよう、役の強さ（何のペアか等）を添える
@@ -1514,6 +1531,7 @@
             winRow.classList.add('is-swapped');
             setNote(note, packet.winner.name + ' が交渉権を獲得！', winHand.finisher.tagline);
             revealNote(note);
+            fitHands(board);
             if (sound) sfx.comeback();
             confetti(stage, 3200, true);
             return;
@@ -1547,6 +1565,7 @@
         const flavor = flavorFor(winnerHand.result);
         setNote(note, packet.winner.name + ' が交渉権を獲得！', flavor);
         revealNote(note);
+        fitHands(board);
     }
 
     global.Showdown = {
@@ -1561,6 +1580,8 @@
         sfx,
         confetti,
         rankLabel,
-        HAND_NAMES
+        HAND_NAMES,
+        // ほかの抽選（minigames.js）が見出し・説明をそろえるために使う
+        ui: { setBanner, setNote, revealNote, fitHands }
     };
 })(window);

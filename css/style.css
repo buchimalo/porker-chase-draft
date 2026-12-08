@@ -7952,4 +7952,1118 @@ body:has(#rouletteModal.show) .modal-backdrop.show {
     }
 }
 /* @@END-r19@@ */
+
+/* ===== 中間の幅（721〜899px: ノートPCの小窓・分割画面）でも、はみ出さない ===== */
+@media (min-width: 721px) and (max-width: 899px) {
+
+    #lotteryModal .modal-dialog,
+    #rouletteModal .modal-dialog {
+        max-width: calc(100vw - 32px);
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    #lotteryModal .pcard {
+        width: 48px;
+        height: 64px;
+    }
+
+    #lotteryModal .sd-hand {
+        font-size: 20px;
+    }
+
+    #lotteryModal .sd-row.is-winner .sd-hand .sd-hand-t.is-long,
+    #lotteryModal .sd-row.is-winner .sd-hand .sd-hand-t.is-xlong {
+        font-size: 20px;
+    }
+}
+/* @@END-mid@@ */
+
+/* ===== 481〜720px（スマホ横向き・タブレット・分割画面）: スマホと同じ「名前と役が上、カードが下」の並び ===== */
+@media (min-width: 481px) and (max-width: 720px) {
+
+    #lotteryModal .modal-dialog,
+    #rouletteModal .modal-dialog {
+        max-width: min(640px, calc(100vw - 16px));
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    #lotteryModal .sd-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "team hand" "cards cards";
+        row-gap: 6px;
+        column-gap: 6px;
+        min-height: 0;
+    }
+
+    #lotteryModal .sd-team {
+        grid-area: team;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-break: normal;
+    }
+
+    #lotteryModal .sd-hand {
+        grid-area: hand;
+        grid-column: auto;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    #lotteryModal .sd-cards {
+        grid-area: cards;
+        justify-content: center;
+    }
+}
+/* @@END-tablet@@ */
+
+/* =====================================================================
+   ほかの抽選（封筒オープン・あみだくじ・福引ガラガラ・ビーチフラッグ）
+   ===================================================================== */
+
+/* ---------- 抽選の種類を選ぶボタン（下のボタン欄） ---------- */
+#lotteryModal .lottery-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-right: 10px;
+}
+
+#lotteryModal .lottery-kinds:empty {
+    display: none;
+}
+
+#lotteryModal .lk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px 6px 8px;
+    background: #fff;
+    border: 3px solid var(--pop-ink);
+    border-radius: 999px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    color: var(--pop-ink);
+    font-family: var(--pop-display);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .12s, background .12s;
+}
+
+#lotteryModal .lk-btn:hover {
+    transform: translateY(-2px);
+}
+
+#lotteryModal .lk-btn .lk-i {
+    font-size: 16px;
+}
+
+#lotteryModal .lk-btn.is-on {
+    background: linear-gradient(180deg, #ffe680, #ffb02e);
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold);
+    transform: translateY(-1px);
+}
+
+#lotteryModal .lottery-kinds.is-locked {
+    opacity: .45;
+    pointer-events: none;
+}
+
+/* ---------- 共通: チームの名札 ---------- */
+#lotteryModal .mg-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 12px 3px 4px;
+    background: #fff;
+    border: 3px solid var(--pop-ink);
+    border-radius: 999px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    color: var(--pop-ink);
+    font-family: var(--pop-display);
+    font-size: 16px;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+#lotteryModal .mg-tag .team-avatar,
+#lotteryModal .mg-tag .pick-dot {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--pop-ink);
+}
+
+#lotteryModal .mg-tag .pick-dot {
+    background: var(--team-color);
+}
+
+#lotteryModal .mg-tag-t {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#lotteryModal .showdown.is-mg {
+    display: block;
+}
+
+/* ---------- 封筒オープン ---------- */
+#lotteryModal .mg-envs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px 22px;
+    padding: 74px 6px 8px;
+}
+
+#lotteryModal .mg-env-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 150px;
+    opacity: 0;
+    transform: translateY(-40px) rotate(-10deg);
+    transition: opacity .3s, transform .35s cubic-bezier(.2, 1.5, .4, 1), filter .3s;
+}
+
+#lotteryModal .mg-env-slot.is-in {
+    opacity: 1;
+    transform: none;
+}
+
+#lotteryModal .mg-env {
+    position: relative;
+    width: 150px;
+    height: 100px;
+    perspective: 500px;
+    transition: transform .25s;
+}
+
+#lotteryModal .mg-env-body {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background:
+        linear-gradient(32deg, transparent 49%, rgba(45, 42, 46, .25) 50%, transparent 52%) left bottom / 50% 60% no-repeat,
+        linear-gradient(-32deg, transparent 49%, rgba(45, 42, 46, .25) 50%, transparent 52%) right bottom / 50% 60% no-repeat,
+        #fff8ea;
+    border: 4px solid var(--pop-ink);
+    border-radius: 10px;
+    box-shadow: 0 6px 0 var(--pop-ink);
+}
+
+#lotteryModal .mg-env-flap {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 4px;
+    z-index: 3;
+    height: 62%;
+    background: #f0d9a8;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: 50% 0;
+    transition: transform .45s ease-in;
+}
+
+#lotteryModal .mg-env-seal {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    transform: translate(-50%, -50%);
+    background: var(--dx-red);
+    border: 3px solid var(--pop-ink);
+    border-radius: 50%;
+    color: #fff;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+    font-size: 18px;
+    font-weight: 900;
+    transition: transform .3s, opacity .3s;
+}
+
+#lotteryModal .mg-env-paper {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 8%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    height: 92%;
+    background: #fff;
+    border: 3px solid var(--pop-ink);
+    border-radius: 6px;
+    transition: transform .55s cubic-bezier(.2, 1.4, .4, 1) .25s;
+}
+
+#lotteryModal .mg-env-paper b {
+    font-family: var(--pop-display);
+    font-size: 17px;
+    line-height: 1.1;
+    text-align: center;
+    padding: 0 4px;
+    margin-top: -38%;
+}
+
+#lotteryModal .mg-env-slot.is-focus .mg-env {
+    transform: translateY(-10px) scale(1.06);
+    animation: dx-env-wiggle .3s ease-in-out infinite alternate;
+}
+
+@keyframes dx-env-wiggle {
+    from { rotate: -3deg; }
+    to { rotate: 3deg; }
+}
+
+#lotteryModal .mg-env-slot.is-final .mg-env {
+    animation: dx-env-glow .7s ease-in-out infinite alternate;
+}
+
+@keyframes dx-env-glow {
+    from { filter: drop-shadow(0 0 0 rgba(255, 210, 60, 0)); }
+    to { filter: drop-shadow(0 0 14px rgba(255, 210, 60, 1)); }
+}
+
+#lotteryModal .mg-env-slot.is-open .mg-env-flap {
+    transform: rotateX(180deg);
+    z-index: 0;
+}
+
+#lotteryModal .mg-env-slot.is-open .mg-env-seal {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+}
+
+#lotteryModal .mg-env-slot.is-open .mg-env-paper {
+    transform: translateY(-62%);
+}
+
+#lotteryModal .mg-env-slot.is-lose .mg-env-paper b {
+    color: #8a8590;
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env-paper {
+    background: linear-gradient(180deg, #fff6c8, #ffd24a);
+    box-shadow: 0 0 0 3px var(--dx-gold), 0 0 26px 6px rgba(255, 210, 60, .9);
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+    color: var(--dx-red);
+    font-size: 19px;
+    -webkit-text-stroke: 1px var(--pop-ink);
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env {
+    transform: scale(1.12);
+}
+
+#lotteryModal .mg-env-slot.is-out {
+    filter: grayscale(.6);
+    opacity: .7;
+}
+
+/* ---------- あみだくじ ---------- */
+#lotteryModal .mg-amida {
+    --side: 6%;
+    position: relative;
+    padding: 6px 0 4px;
+}
+
+#lotteryModal .mg-amida-tops,
+#lotteryModal .mg-amida-bots {
+    position: relative;
+    height: 44px;
+    margin: 0 var(--side);
+}
+
+#lotteryModal .mg-amida-top,
+#lotteryModal .mg-amida-bot {
+    position: absolute;
+    top: 4px;
+    max-width: calc(100% / var(--n) + 30px);
+    transform: translateX(-50%);
+    transition: transform .2s, opacity .3s, filter .3s;
+}
+
+#lotteryModal .mg-amida-top.is-focus {
+    transform: translateX(-50%) scale(1.12);
+}
+
+#lotteryModal .mg-amida-top.is-out {
+    opacity: .55;
+    filter: grayscale(.6);
+}
+
+#lotteryModal .mg-amida-top.is-win .mg-tag {
+    background: linear-gradient(180deg, #fff6b8, #ffd24a);
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold);
+}
+
+#lotteryModal .mg-amida-board {
+    position: relative;
+    height: 250px;
+    margin: 0 var(--side);
+    background: #fffdf6;
+    border: 4px solid var(--pop-ink);
+    border-radius: 14px;
+    box-shadow: 0 5px 0 var(--pop-ink);
+    opacity: 0;
+    transform: scaleY(.2);
+    transform-origin: top;
+    transition: opacity .3s, transform .6s cubic-bezier(.2, 1.3, .4, 1);
+}
+
+#lotteryModal .mg-amida.is-in .mg-amida-board {
+    opacity: 1;
+    transform: none;
+}
+
+#lotteryModal .mg-amida-board svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+#lotteryModal .mg-amida-lines line {
+    stroke: var(--pop-ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+#lotteryModal .mg-amida-trace polyline {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: .9;
+}
+
+#lotteryModal .mg-amida-pin {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    transform: translate(-50%, -50%);
+    background: var(--team-color);
+    border: 3px solid var(--pop-ink);
+    border-radius: 50%;
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px #fff;
+}
+
+#lotteryModal .mg-amida-pin.on {
+    display: block;
+}
+
+#lotteryModal .mg-amida-pin img,
+#lotteryModal .mg-amida-pin span {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 0;
+}
+
+#lotteryModal .mg-amida-bot b {
+    display: grid;
+    place-items: center;
+    min-width: 62px;
+    height: 34px;
+    padding: 0 8px;
+    background: #fff;
+    border: 3px solid var(--pop-ink);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    font-family: var(--pop-display);
+    font-size: 17px;
+    white-space: nowrap;
+}
+
+#lotteryModal .mg-amida-bot.is-miss b {
+    background: #eeeae4;
+    color: #8a8590;
+}
+
+#lotteryModal .mg-amida-bot.is-hit b {
+    background: linear-gradient(180deg, #fff6c8, #ffd24a);
+    color: var(--dx-red);
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold), 0 0 22px 6px rgba(255, 210, 60, .9);
+    animation: dx-count-pop .45s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+
+/* ---------- 福引ガラガラ ---------- */
+#lotteryModal .mg-gara {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    padding: 30px 10px 10px;
+}
+
+#lotteryModal .mg-gara-machine {
+    position: relative;
+    flex: 0 0 280px;
+    height: 240px;
+}
+
+#lotteryModal .mg-gara-stand {
+    position: absolute;
+    left: 50px;
+    top: 120px;
+    width: 140px;
+    height: 112px;
+    background: linear-gradient(90deg, #a8693a, #c98a52 50%, #a8693a);
+    clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 4px 0 var(--pop-ink));
+}
+
+#lotteryModal .mg-gara-drum {
+    position: absolute;
+    left: 30px;
+    top: 0;
+    z-index: 1;
+    width: 180px;
+    height: 180px;
+}
+
+#lotteryModal .mg-gara-drum svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 5px 0 var(--pop-ink));
+}
+
+#lotteryModal .mg-gara.is-spinning .mg-gara-drum svg {
+    animation: dx-gara-spin .45s linear infinite;
+}
+
+@keyframes dx-gara-spin {
+    to { transform: rotate(360deg); }
+}
+
+#lotteryModal .mg-gara-handle {
+    position: absolute;
+    left: 112px;
+    top: 82px;
+    z-index: 2;
+    width: 16px;
+    height: 16px;
+    background: var(--pop-ink);
+    border-radius: 50%;
+}
+
+#lotteryModal .mg-gara-handle i {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 64px;
+    height: 8px;
+    background: var(--pop-ink);
+    border-radius: 4px;
+    transform-origin: 2px 2px;
+    transform: rotate(-30deg);
+}
+
+#lotteryModal .mg-gara-handle i::after {
+    content: "";
+    position: absolute;
+    right: -8px;
+    top: -7px;
+    width: 18px;
+    height: 22px;
+    background: #ffd23e;
+    border: 3px solid var(--pop-ink);
+    border-radius: 6px;
+}
+
+#lotteryModal .mg-gara.is-spinning .mg-gara-handle i {
+    animation: dx-gara-spin .45s linear infinite;
+}
+
+#lotteryModal .mg-gara-chute {
+    position: absolute;
+    left: 168px;
+    top: 146px;
+    z-index: 2;
+    width: 64px;
+    height: 16px;
+    background: #c98a52;
+    border: 3px solid var(--pop-ink);
+    border-radius: 6px;
+    transform: rotate(28deg);
+    transform-origin: left center;
+}
+
+#lotteryModal .mg-gara-tray {
+    position: absolute;
+    left: 188px;
+    top: 184px;
+    z-index: 1;
+    width: 88px;
+    height: 36px;
+    background: var(--dx-red);
+    border: 4px solid var(--pop-ink);
+    border-radius: 6px 6px 40px 40px;
+    box-shadow: inset 0 6px 0 rgba(0, 0, 0, .2);
+}
+
+#lotteryModal .mg-gara-ball {
+    --ball: #fff;
+    position: absolute;
+    left: 160px;
+    top: 132px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    background: radial-gradient(circle at 34% 30%, #fff 0 16%, var(--ball) 42%);
+    border: 3px solid var(--pop-ink);
+    border-radius: 50%;
+    opacity: 0;
+}
+
+#lotteryModal .mg-gara-ball.is-out {
+    animation: dx-ball-out .75s cubic-bezier(.4, 0, .6, 1) forwards;
+}
+
+@keyframes dx-ball-out {
+    0% { opacity: 1; transform: translate(0, 0) scale(.6); }
+    55% { transform: translate(44px, 28px) scale(1); }
+    80% { transform: translate(64px, 46px); }
+    100% { opacity: 1; transform: translate(70px, 44px); }
+}
+
+#lotteryModal .mg-gara-ball.is-win {
+    animation: dx-ball-out .75s cubic-bezier(.4, 0, .6, 1) forwards, dx-ball-glow .6s ease-in-out .75s infinite alternate;
+}
+
+@keyframes dx-ball-glow {
+    from { box-shadow: 0 0 0 3px #fff, 0 0 10px 4px rgba(255, 210, 60, .7); }
+    to { box-shadow: 0 0 0 4px var(--dx-gold), 0 0 30px 12px rgba(255, 210, 60, 1); }
+}
+
+#lotteryModal .mg-gara-ball.is-drop {
+    animation: dx-ball-drop .9s cubic-bezier(.5, 0, .9, .6) forwards;
+}
+
+@keyframes dx-ball-drop {
+    0% { opacity: 1; transform: translate(70px, 44px); }
+    30% { transform: translate(96px, 40px) rotate(120deg); }
+    100% { opacity: 0; transform: translate(130px, 150px) rotate(420deg); }
+}
+
+#lotteryModal .mg-gara-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+#lotteryModal .mg-gara-rule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+
+#lotteryModal .mg-gara-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform .2s, opacity .3s, filter .3s;
+}
+
+#lotteryModal .mg-ball {
+    --ball: #fff;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    background: radial-gradient(circle at 34% 30%, #fff 0 16%, var(--ball) 42%);
+    border: 3px solid var(--pop-ink);
+    border-radius: 50%;
+}
+
+#lotteryModal .mg-gara-row.is-focus {
+    transform: scale(1.1);
+}
+
+#lotteryModal .mg-gara-row.is-win {
+    transform: scale(1.14);
+}
+
+#lotteryModal .mg-gara-row.is-win .mg-tag {
+    background: linear-gradient(180deg, #fff6b8, #ffd24a);
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold);
+}
+
+#lotteryModal .mg-gara-row.is-out {
+    opacity: .55;
+    filter: grayscale(.6);
+}
+
+/* ---------- ビーチフラッグ ---------- */
+#lotteryModal .mg-flag {
+    position: relative;
+    height: 300px;
+    margin: 4px 0;
+    overflow: hidden;
+    background:
+        radial-gradient(rgba(170, 120, 50, .25) 1.2px, transparent 1.8px) 0 0 / 12px 12px,
+        linear-gradient(180deg, #f8e7b4, #efd292);
+    border: 4px solid var(--pop-ink);
+    border-radius: 14px;
+    box-shadow: 0 5px 0 var(--pop-ink);
+}
+
+#lotteryModal .mg-flag-sea {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 15%;
+    background:
+        radial-gradient(circle at 10px 100%, #fff 0 7px, transparent 8px) 0 100% / 20px 10px repeat-x,
+        linear-gradient(180deg, #5cc2f2, #2f97d6);
+}
+
+#lotteryModal .mg-flag-pole {
+    position: absolute;
+    left: 50%;
+    top: calc(16% - 4px);
+    z-index: 1;
+    width: 5px;
+    height: 54px;
+    background: var(--pop-ink);
+    border-radius: 3px;
+    transform: translate(-50%, -30%);
+    transition: transform .3s;
+}
+
+#lotteryModal .mg-flag-pole i {
+    position: absolute;
+    left: 4px;
+    top: 0;
+    width: 36px;
+    height: 26px;
+    background: var(--dx-red);
+    border: 3px solid var(--pop-ink);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    animation: dx-flag-wave .6s ease-in-out infinite alternate;
+    transform-origin: left center;
+}
+
+@keyframes dx-flag-wave {
+    from { transform: skewY(-6deg); }
+    to { transform: skewY(6deg) scaleX(.92); }
+}
+
+#lotteryModal .mg-flag-pole.is-taken {
+    z-index: 4;
+    transform: translate(-50%, -78%) rotate(-12deg);
+}
+
+#lotteryModal .mg-flag-cat {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 78px;
+    transform: translate(-50%, -60%);
+}
+
+#lotteryModal .mg-flag-body {
+    width: 70px;
+    height: 66px;
+    transition: transform .25s;
+}
+
+#lotteryModal .mg-flag-body svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+#lotteryModal .mg-flag-cat .mg-tag {
+    padding: 1px 8px 1px 2px;
+    font-size: 12px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--pop-ink);
+}
+
+#lotteryModal .mg-flag-cat .mg-tag .team-avatar,
+#lotteryModal .mg-flag-cat .mg-tag .pick-dot {
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+#lotteryModal .mg-flag-cat.is-lying .mg-flag-body {
+    transform: rotate(180deg) scale(.9);
+}
+
+#lotteryModal .mg-flag.is-dive .mg-flag-cat:not(.is-out) .mg-flag-body {
+    transform: rotate(-14deg) scale(1.08);
+}
+
+#lotteryModal .mg-flag-dust {
+    position: absolute;
+    left: 50%;
+    top: 26%;
+    z-index: 5;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+#lotteryModal .mg-flag-dust i {
+    position: absolute;
+    width: 120px;
+    height: 90px;
+    background: radial-gradient(circle, #f3e1b0 0 55%, rgba(243, 225, 176, 0) 72%);
+    border-radius: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+    transition: opacity .3s, transform .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+#lotteryModal .mg-flag-dust i:nth-child(1) { margin-left: -60px; margin-top: 0; }
+#lotteryModal .mg-flag-dust i:nth-child(2) { margin-left: 60px; margin-top: 6px; }
+#lotteryModal .mg-flag-dust i:nth-child(3) { margin-left: 0; margin-top: -26px; }
+#lotteryModal .mg-flag-dust i:nth-child(4) { margin-left: 0; margin-top: 30px; width: 200px; }
+
+#lotteryModal .mg-flag.is-dust .mg-flag-dust i {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+    animation: dx-dust 1s ease-in-out infinite alternate;
+}
+
+@keyframes dx-dust {
+    to { transform: translate(-50%, -50%) scale(1.4) rotate(8deg); }
+}
+
+#lotteryModal .mg-flag-cat.is-win {
+    z-index: 3;
+    transition: left .3s, top .3s;
+}
+
+#lotteryModal .mg-flag-cat.is-win .mg-flag-body {
+    transform: scale(1.3);
+    filter: drop-shadow(0 0 12px rgba(255, 220, 90, 1));
+}
+
+#lotteryModal .mg-flag-cat.is-win .mg-tag {
+    background: linear-gradient(180deg, #fff6b8, #ffd24a);
+}
+
+#lotteryModal .mg-flag-cat.is-out {
+    filter: grayscale(.5);
+}
+
+/* ---------- スマホ ---------- */
+@media (max-width: 720px) {
+
+    #lotteryModal .modal-footer:has(.lottery-kinds) {
+        flex-wrap: wrap;
+    }
+
+    #lotteryModal .lottery-kinds {
+        flex: 0 0 100%;
+        margin: 0 0 6px;
+        gap: 4px;
+    }
+
+    #lotteryModal .lk-btn {
+        padding: 4px 8px 5px 6px;
+        font-size: 12px;
+    }
+
+    #lotteryModal .lk-btn .lk-i {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-tag {
+        font-size: 13px;
+        padding: 2px 8px 2px 3px;
+    }
+
+    #lotteryModal .mg-tag .team-avatar,
+    #lotteryModal .mg-tag .pick-dot {
+        flex-basis: 20px;
+        width: 20px;
+        height: 20px;
+    }
+
+    #lotteryModal .mg-envs {
+        gap: 12px 10px;
+        padding-top: 58px;
+    }
+
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 96px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 66px;
+    }
+
+    #lotteryModal .mg-env-seal {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-env-paper b,
+    #lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-amida {
+        --side: 9%;
+    }
+
+    #lotteryModal .mg-amida-top .mg-tag {
+        flex-direction: column;
+        padding: 2px 6px 3px;
+        border-radius: 12px;
+        gap: 1px;
+        font-size: 11px;
+    }
+
+    #lotteryModal .mg-amida-tops {
+        height: 54px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 220px;
+    }
+
+    #lotteryModal .mg-amida-bot b {
+        min-width: 44px;
+        height: 28px;
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-gara {
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 14px;
+    }
+
+    #lotteryModal .mg-gara-machine {
+        flex-basis: auto;
+        width: 280px;
+        height: 230px;
+        transform: scale(.82);
+        margin: -18px 0 -30px;
+    }
+
+    #lotteryModal .mg-gara-legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    #lotteryModal .mg-gara-rule {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 300px;
+    }
+
+    #lotteryModal .mg-flag-cat {
+        width: 62px;
+    }
+
+    #lotteryModal .mg-flag-body {
+        width: 54px;
+        height: 50px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag {
+        font-size: 10px;
+    }
+}
+/* @@END-games@@ */
+
+/* ---------- 新しい抽選の調整 ---------- */
+#lotteryModal .mg-env-slot.is-open .mg-env-paper {
+    transform: translateY(-56%);
+}
+
+#lotteryModal .mg-env-slot.is-win.is-open .mg-env-paper {
+    transform: translateY(-80%) scale(1.08);
+}
+
+#lotteryModal .mg-env-paper b {
+    margin-top: -46%;
+    font-size: 18px;
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+    margin-top: -40%;
+    font-size: 22px;
+}
+
+#lotteryModal .mg-amida {
+    padding-top: 30px;
+}
+
+#lotteryModal .mg-amida-board {
+    height: 220px;
+}
+
+#lotteryModal .mg-flag-cat {
+    width: auto;
+    min-width: 84px;
+}
+
+#lotteryModal .mg-flag-cat .mg-tag {
+    max-width: none;
+}
+
+#lotteryModal .mg-flag-body {
+    width: 80px;
+    height: 74px;
+}
+
+#lotteryModal .mg-flag-cat {
+    transition: left .45s cubic-bezier(.2, 1.2, .4, 1), top .45s cubic-bezier(.2, 1.2, .4, 1);
+}
+
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat {
+    transition: none;
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .mg-env-paper b {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-amida {
+        padding-top: 40px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 200px;
+    }
+
+    #lotteryModal .mg-flag-cat {
+        min-width: 60px;
+    }
+
+    #lotteryModal .mg-flag-body {
+        width: 56px;
+        height: 52px;
+    }
+}
+/* @@END-games2@@ */
+
+/* 高さを詰める（PC で 720px 以内） */
+#lotteryModal .mg-amida {
+    padding-top: 14px;
+}
+
+#lotteryModal .mg-amida-board {
+    height: 190px;
+}
+
+#lotteryModal .mg-flag {
+    height: 270px;
+}
+
+#lotteryModal .mg-env-paper b {
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .mg-envs {
+        gap: 60px 8px;
+    }
+
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 88px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 62px;
+    }
+
+    #lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-env-slot .mg-tag {
+        max-width: 96px;
+    }
+
+    #lotteryModal .mg-amida {
+        padding-top: 34px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 190px;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 280px;
+    }
+}
+/* @@END-games3@@ */
+
+/* チームが多いとき: あみだの名札は列の幅に収める */
+#lotteryModal .mg-amida-top {
+    max-width: calc((100% - 8px) / max(1, var(--n) - 1));
+}
+
+#lotteryModal .mg-amida-top .mg-tag {
+    max-width: 100%;
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .mg-amida-top {
+        max-width: calc(100% / var(--n) + 2px);
+    }
+
+    #lotteryModal .mg-amida-top .mg-tag {
+        width: 100%;
+        min-width: 0;
+        padding: 2px 3px 3px;
+    }
+
+    #lotteryModal .mg-amida-top .mg-tag-t {
+        max-width: 100%;
+        font-size: 10px;
+    }
+
+    #lotteryModal .mg-amida-bot b {
+        min-width: 0;
+        padding: 0 5px;
+        font-size: 12px;
+    }
+}
+/* @@END-games4@@ */
 /* @@DELUXE-END@@ */
