@@ -508,7 +508,9 @@
     }
 
     function laneHeight(n) {
-        return n <= 4 ? 84 : n <= 6 ? 66 : 50;
+        const narrow = global.innerWidth < 480;
+        if (narrow) return n <= 4 ? 108 : n <= 6 ? 92 : 70;
+        return n <= 4 ? 96 : n <= 6 ? 74 : 58;
     }
 
     function render(host, items) {
@@ -527,10 +529,11 @@
         st.items.forEach((name, i) => {
             const color = COLORS[i % COLORS.length];
             lanes += '<div class="race-lane" style="top:' + (i * laneH) + 'px;height:' + laneH + 'px;--lane:' + color + '">' +
-                '<span class="race-name"><b>' + (i + 1) + '</b>' + esc(name) + '</span>' +
+                '<span class="race-name"><b>' + (i + 1) + '</b><i>' + esc(name) + '</i></span>' +
                 '<span class="race-rank"></span></div>';
             cats += '<div class="race-cat" data-i="' + i + '" style="z-index:' + (10 + i) + '">' +
-                '<div class="race-body"></div><div class="race-stars">★ ✦ ★</div></div>';
+                '<div class="race-body"></div><div class="race-stars">★ ✦ ★</div>' +
+                '<span class="race-crown" aria-hidden="true">👑</span><span class="race-top">TOP</span></div>';
             bubs += '<div class="race-bub"></div>';
         });
 
@@ -539,14 +542,19 @@
             '<div class="race-track" style="height:' + (n * laneH) + 'px">' +
             '<div class="race-ground">' + lanes +
             '<div class="race-start"></div><div class="race-finish"></div></div>' +
+            '<div class="race-goal">GOAL</div>' +
             cats + bubs +
             '</div>' +
+            '<div class="race-live" aria-live="polite"><span class="race-mc" aria-hidden="true">' + dealerSvg('open') + '</span><span class="race-live-t"></span></div>' +
             '<div class="rl-count" aria-hidden="true"></div>' +
             '</div>';
 
         st.root = host.querySelector('.race');
         st.track = host.querySelector('.race-track');
         st.count = host.querySelector('.rl-count');
+        st.live = host.querySelector('.race-live');
+        st.liveT = host.querySelector('.race-live-t');
+        st.goal = host.querySelector('.race-goal');
         st.laneEls = Array.from(host.querySelectorAll('.race-lane'));
         st.bubEls = Array.from(host.querySelectorAll('.race-bub'));
         st.cats = Array.from(host.querySelectorAll('.race-cat')).map((el, i) => ({
@@ -577,11 +585,11 @@
         const laneH = laneHeight(n);
         // スマホでは走る距離を確保するため、ネコを小さめにする
         const narrow = W < 480;
-        const catW = Math.min(laneH * 1.18, 98, narrow ? W * 0.17 : 98);
+        const catW = narrow ? Math.min(laneH * 0.78, W * 0.17) : Math.min(laneH * 1.18, 122);
         const catH = catW * 540 / 580;
-        const nameW = narrow ? Math.max(80, W * 0.27) : Math.min(132, Math.max(86, W * 0.25));
-        const startX = nameW + (narrow ? 8 : 14) + catW * 0.46;
-        const finishX = W - 30;
+        const nameW = narrow ? 34 : Math.min(210, Math.max(110, W * 0.19));
+        const startX = nameW + (narrow ? 2 : 14) + catW * 0.42;
+        const finishX = W - Math.max(narrow ? 18 : 30, catW * 0.62);
         return { W, laneH, catW, catH, nameW, startX, finishX };
     }
 
@@ -602,10 +610,21 @@
         const start = st.track.querySelector('.race-start');
         if (finish) finish.style.left = (g.finishX - 7) + 'px';
         if (start) start.style.left = (g.startX) + 'px';
+        if (st.goal) st.goal.style.left = (g.finishX + 2) + 'px';
+        st.track.style.fontSize = Math.round(g.catW * 0.38) + 'px';
         st.laneEls.forEach(l => { l.style.setProperty('--nameW', g.nameW + 'px'); });
+
+        let lead = -1, leadP = -1;
+        if (race && st.phase === 'running' && el >= GO_MS) {
+            st.cats.forEach(c => { const q = progressAt(race.curves[c.i], u); if (q > leadP) { leadP = q; lead = c.i; } });
+        }
+        // ゴール前は誰が先頭かを伏せる（決着の瞬間まで分からないように）
+        const hideTop = u > 0.86;
 
         st.cats.forEach(c => {
             const i = c.i;
+            c.el.classList.toggle('is-top', i === lead && !hideTop);
+            c.el.classList.toggle('is-run', st.phase === 'running' && el >= GO_MS);
             c.el.style.width = g.catW + 'px';
             c.el.style.height = g.catH + 'px';
 
@@ -644,9 +663,12 @@
                 if (ev && !c.seen[ev.t0]) {
                     c.seen[ev.t0] = true;
                     showBubble(st, i, ev.line, now);
+                    if (!hideTop) say(st, '<b>' + (i + 1) + '</b>' + esc(st.items[i]) + (ev.type === 'fall' ? ' こけたー！' : ' 猛ダッシュ！'), now, 1400);
                 }
             } else if (st.phase === 'done') {
                 pose = (i === race.w) ? 'win' : 'lose';
+                const rk = race.rank ? race.rank[i] : 0;
+                x = rk === 0 ? g.finishX - g.catW * 0.25 : g.finishX - g.catW * (0.85 + rk * 0.62);
             }
 
             setPose(c, pose);
@@ -656,13 +678,56 @@
             if (b) {
                 if (now < c.bubUntil) {
                     b.classList.add('on');
-                    b.style.left = clamp(x, 60, g.W - 60) + 'px';
-                    b.style.top = (y - g.catH * 0.92) + 'px';
+                    const bw = b.offsetWidth || 120;
+                    const bh = b.offsetHeight || 40;
+                    const winner = st.phase === 'done' && race && i === race.w;
+                    if (winner) {
+                        // 1着の一言はネコの左に（王冠とゴールの札を隠さない）
+                        b.className = 'race-bub on is-left';
+                        b.style.left = clamp(x - g.catW * 0.62, bw + 4, g.W - 4) + 'px';
+                        b.style.top = (y - g.catH * 0.5) + 'px';
+                    } else {
+                        let top = y - g.catH * 0.92;
+                        const below = top - bh < 4;
+                        if (below) top = y + 4;
+                        b.className = 'race-bub on' + (below ? ' is-below' : '');
+                        b.style.left = clamp(x, bw / 2 + 4, g.W - bw / 2 - 4) + 'px';
+                        b.style.top = top + 'px';
+                    }
                 } else {
                     b.classList.remove('on');
                 }
             }
         });
+    }
+
+    // 実況テロップ。見せ場の一言を優先し、そのあいだは先頭の入れ替わりを流さない
+    function say(st, html, now, holdMs) {
+        if (!st.live) return;
+        if (st.liveHtml === html) return;
+        st.liveHtml = html;
+        st.liveHold = now + (holdMs || 0);
+        (st.liveT || st.live).innerHTML = html;
+        st.live.classList.add('on');
+        st.live.classList.remove('is-pop');
+        void st.live.offsetWidth;
+        st.live.classList.add('is-pop');
+    }
+
+    function commentary(st, el, now) {
+        const race = st.race;
+        if (!race || st.phase !== 'running') return;
+        const u = clamp((el - GO_MS) / (FINISH_MS - GO_MS), 0, 1);
+        if (el < GO_MS) { say(st, '位置について…', now); return; }
+        if (u > 0.86) { say(st, 'ゴール前、大接戦！！', now); return; }
+        if (now < (st.liveHold || 0)) return;
+        if (el < GO_MS + 1200) { say(st, 'スタート！！', now); return; }
+        let lead = 0, best = -1;
+        st.items.forEach((_, i) => { const q = progressAt(race.curves[i], u); if (q > best) { best = q; lead = i; } });
+        if (lead !== st.liveLead) {
+            st.liveLead = lead;
+            say(st, '先頭は <b>' + (lead + 1) + '</b>' + esc(st.items[lead]) + '！', now, 900);
+        }
     }
 
     function showBubble(st, i, text, now) {
@@ -708,10 +773,14 @@
 
         st.race = makeRace(n, winnerIndex);
         st.phase = 'running';
-        st.root.classList.remove('is-done');
+        st.root.classList.remove('is-done', 'is-lineup');
         st.laneEls.forEach(l => l.classList.remove('is-win'));
-        st.cats.forEach(c => { c.seen = {}; c.bubUntil = 0; });
+        st.cats.forEach(c => { c.seen = {}; c.bubUntil = 0; c.el.classList.remove('is-win'); });
+        st.laneEls.forEach(l => l.removeAttribute('data-rank'));
         st.countLast = null;
+        st.liveHtml = null;
+        st.liveLead = -1;
+        st.liveHold = 0;
         host.classList.add('is-spinning');
 
         // 音の有無は呼び出し側の指定に従う（観戦で音を切っている人には鳴らさない）
@@ -751,6 +820,7 @@
                     : now - t0;
                 showCount(st, countText(el));
                 layout(host, el, now);
+                commentary(st, el, now);
                 if (el < FINISH_MS) requestAnimationFrame(step);
                 else done();
             }
@@ -764,10 +834,14 @@
         if (!race) return;
         st.root.classList.add('is-done');
         const order = race.finals.map((f, i) => ({ f, i })).sort((a, b) => b.f - a.f);
+        race.rank = [];
+        order.forEach((o, rank) => { race.rank[o.i] = rank; });
+        st.root.classList.add('is-lineup');
         order.forEach((o, rank) => {
             const lane = st.laneEls[o.i];
             if (!lane) return;
             lane.querySelector('.race-rank').textContent = (rank + 1) + '着';
+            lane.setAttribute('data-rank', String(rank + 1));
             lane.classList.toggle('is-win', rank === 0);
         });
         const winCat = st.cats[race.w];

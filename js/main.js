@@ -474,6 +474,7 @@
             window.Roulette.render(stage, items);
             note.textContent = items.length + ' 匹のネコが走ります。1着の選手を獲得';
             spinBtn.disabled = false;
+            spinBtn.hidden = false;
             spinBtn.textContent = 'スタート！';
             applyBtn.disabled = true;
         }
@@ -510,7 +511,8 @@
                 if (sfx) sfx.win();
                 if (window.Showdown) window.Showdown.confetti(stage, 2600);
 
-                spinBtn.textContent = '決定';
+                // 決着後は「結果を確定する」だけを残す（押せないボタンを並べない）
+                spinBtn.hidden = true;
                 document.getElementById('btn-roulette-apply').disabled = false;
             });
     }

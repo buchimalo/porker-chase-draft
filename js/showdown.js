@@ -481,7 +481,7 @@
         {
             label: '花札の三光',
             tagline: 'こちらはこちらで役がある',
-            build: () => ['🎴', '🎴', '🎴'].map(f => ({ face: f, cls: 'is-hanafuda' }))
+            build: () => [['松', 'is-matsu'], ['桜', 'is-sakura'], ['月', 'is-tsuki']].map(f => ({ face: f[0], cls: 'is-hanafuda ' + f[1] }))
         },
         {
             label: '王手',
@@ -686,8 +686,19 @@
             '</span>';
     }
 
+    // 役名を置く。長い役名（ストレートフラッシュ等）は折り返さず、文字を小さくして1行に収める
+    function setHand(el, text) {
+        if (!el) return;
+        const t = String(text || '');
+        if (!t) { el.textContent = ''; return; }
+        const len = Array.from(t).length;
+        const fit = len >= 9 ? ' is-xlong' : len >= 7 ? ' is-long' : '';
+        el.innerHTML = '<span class="sd-hand-t' + fit + '"></span>';
+        el.firstChild.textContent = t;
+    }
+
     function flavorFor(result) {
-        return HAND_FLAVOR[result.category] || '';
+        return (HAND_FLAVOR[result.category] || '').replace(/^[^p{L}p{N}]+/u, '');
     }
 
 
@@ -1112,10 +1123,13 @@
         canvas.height = rect.height;
 
         const g = canvas.getContext('2d');
-        const colors = ['#e5c368', '#ffe6a3', '#3ddc97', '#63b3ff', '#ff8fa3', '#ffffff'];
+        const colors = ['#ffcf3a', '#ffe680', '#f2a90f', '#3ddc97', '#63b3ff', '#ff8fb3', '#ffffff', '#e8333a'];
         const bits = [];
-        for (let i = 0; i < 130; i++) {
+        const count = Math.round(Math.max(60, Math.min(190, rect.width * 0.17)));
+        for (let i = 0; i < count; i++) {
+            const ribbon = Math.random() < 0.18;
             bits.push({
+                ribbon,
                 x: Math.random() * canvas.width,
                 y: -20 - Math.random() * canvas.height * 0.6,
                 w: 5 + Math.random() * 6,
@@ -1141,7 +1155,13 @@
                 g.translate(b.x, b.y);
                 g.rotate(b.rot);
                 g.fillStyle = b.color;
-                g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+                if (b.ribbon) {
+                    // 細長いリボン（くるくる回る）
+                    g.scale(Math.cos(b.rot * 3), 1);
+                    g.fillRect(-2, -b.h * 1.4, 4, b.h * 2.8);
+                } else {
+                    g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+                }
                 g.restore();
             });
             if (Date.now() < until) {
@@ -1170,7 +1190,7 @@
             const row = rows[i];
             row.classList.toggle('is-leading', leaderIds.indexOf(hand.team.id) !== -1);
             const partial = evaluatePartial(hand.cards.slice(0, shown));
-            row.querySelector('.sd-hand').textContent = partial.category > 0 ? partial.name : '';
+            setHand(row.querySelector('.sd-hand'), partial.name);
         });
     }
 
@@ -1272,7 +1292,7 @@
             const beforeCat = evaluatePartial(hand.cards.slice(0, 4)).category;
             slot.outerHTML = cardHtml(hand.cards[4]);
             row.classList.remove('is-opening');
-            row.querySelector('.sd-hand').textContent = hand.result.name;
+            setHand(row.querySelector('.sd-hand'), hand.result.name);
             if (hand.result.category > beforeCat) {
                 improved = true;
                 row.classList.add('is-hit');
@@ -1310,8 +1330,8 @@
             }
 
             const provFlavor = flavorFor(provHand.result);
-            note.textContent = provHand.result.name + ' で ' + packet.provisional.name + ' が交渉権を獲得' +
-                (provFlavor ? '  —  ' + provFlavor : '');
+            note.textContent = packet.provisional.name + ' が交渉権を獲得！' +
+                (provFlavor ? '　' + provFlavor : '');
             confetti(stage, 2400);
             await wait(2600);
 
@@ -1337,7 +1357,7 @@
             await wait(520);
             holder.classList.remove('is-sweeping');
             holder.innerHTML = '';
-            winRow.querySelector('.sd-hand').textContent = '';
+            setHand(winRow.querySelector('.sd-hand'), '');
             await wait(280);
 
             const finisherCards = (winHand.finisher && winHand.finisher.cards) || [];
@@ -1353,7 +1373,7 @@
                 await wait(slamGap);
             }
 
-            winRow.querySelector('.sd-hand').textContent = winHand.finisher.label;
+            setHand(winRow.querySelector('.sd-hand'), winHand.finisher.label);
             winRow.classList.add('is-hit');
             await wait(700);
 
@@ -1368,7 +1388,7 @@
 
             banner.className = 'showdown-banner is-comeback';
             banner.textContent = winHand.finisher.label + '  ' + packet.winner.name;
-            note.textContent = winHand.finisher.tagline + '  —  ' + packet.winner.name + ' が交渉権を獲得';
+            note.textContent = packet.winner.name + ' が交渉権を獲得！　' + winHand.finisher.tagline;
             if (sound) sfx.comeback();
             confetti(stage, 3200);
             return;
@@ -1400,8 +1420,8 @@
         confetti(stage, 2800);
 
         const flavor = flavorFor(winnerHand.result);
-        note.textContent = winnerHand.result.name + ' で ' + packet.winner.name + ' が交渉権を獲得' +
-            (flavor ? '  —  ' + flavor : '');
+        note.textContent = packet.winner.name + ' が交渉権を獲得！' +
+            (flavor ? '　' + flavor : '');
     }
 
     global.Showdown = {
