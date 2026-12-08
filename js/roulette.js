@@ -510,7 +510,7 @@
     function laneHeight(n) {
         const narrow = global.innerWidth < 480;
         if (narrow) return n <= 4 ? 108 : n <= 6 ? 92 : 70;
-        return n <= 4 ? 96 : n <= 6 ? 74 : 58;
+        return n <= 4 ? 92 : n <= 6 ? 70 : 56;
     }
 
     function render(host, items) {
@@ -672,6 +672,7 @@
                 // 最下位でもスタート側の札に重ならないよう、間隔を走路の長さに合わせる
                 const step = Math.min(g.catW * 0.62, (g.finishX - g.catW * 0.85 - (g.startX + g.catW * 0.7)) / Math.max(1, st.items.length - 1));
                 x = rk === 0 ? g.finishX - g.catW * 0.25 : g.finishX - g.catW * 0.85 - (rk - 1) * step;
+                if (st.laneEls[i]) st.laneEls[i].style.setProperty('--rankX', (x - g.catW * 0.55) + 'px');
             }
 
             setPose(c, pose);
@@ -687,15 +688,23 @@
                     if (winner) {
                         // 1着の一言はネコの左に（王冠とゴールの札を隠さない）
                         b.className = 'race-bub on is-left';
-                        b.style.left = clamp(x - g.catW * 0.62, bw + 4, g.W - 4) + 'px';
+                        // 着順の札（ネコのすぐ左）より、さらに左に出す
+                        const chip = (st.laneEls[i] && st.laneEls[i].querySelector('.race-rank')) || null;
+                        const chipW = chip ? chip.offsetWidth : 0;
+                        b.style.left = clamp(x - g.catW * 0.55 - chipW - 14, bw + 4, g.W - 4) + 'px';
                         b.style.top = (y - g.catH * 0.5) + 'px';
                     } else {
-                        let top = y - g.catH * 0.92;
-                        const below = top - bh < 4;
-                        if (below) top = y + 4;
-                        b.className = 'race-bub on' + (below ? ' is-below' : '');
-                        b.style.left = clamp(x, bw / 2 + 4, g.W - bw / 2 - 4) + 'px';
-                        b.style.top = top + 'px';
+                        const behind = x - g.catW * 0.55;
+                        if (behind - bw > g.nameW + 8) {
+                            b.className = 'race-bub on is-left';
+                            b.style.left = behind + 'px';
+                            b.style.top = (y - g.catH * 0.45) + 'px';
+                        } else {
+                            // スタート直後で後ろに場所がないときは前に出す
+                            b.className = 'race-bub on is-right';
+                            b.style.left = (x + g.catW * 0.55) + 'px';
+                            b.style.top = (y - g.catH * 0.45) + 'px';
+                        }
                     }
                 } else {
                     b.classList.remove('on');
@@ -850,9 +859,19 @@
         const winCat = st.cats[race.w];
         if (winCat) {
             winCat.el.classList.add('is-win');
-            showBubble(st, race.w, 'やったにゃ！', performance.now());
             layout(stateHost(st), FINISH_MS, performance.now());
-            setTimeout(() => { winCat.bubUntil = 0; layout(stateHost(st), FINISH_MS, performance.now()); }, 1600);
+            const lane = st.laneEls[race.w];
+            if (st.track && lane) {
+                const old = st.track.querySelector('.race-tape');
+                if (old) old.remove();
+                const g = geometry(st);
+                const tape = document.createElement('div');
+                tape.className = 'race-tape';
+                tape.innerHTML = '<i></i><i></i><b></b>';
+                tape.style.left = g.finishX + 'px';
+                tape.style.top = (lane.offsetTop + lane.offsetHeight / 2) + 'px';
+                st.track.appendChild(tape);
+            }
         }
     }
 

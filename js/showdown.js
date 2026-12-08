@@ -476,7 +476,7 @@
         {
             label: '麻雀',
             tagline: 'ゲームが違う',
-            build: () => ['🀄', '🀇', '🀙', '🀐', '🀀'].map(f => ({ face: f, cls: 'is-mahjong' }))
+            build: () => [['中', 'is-red'], ['發', 'is-green'], ['東', ''], ['南', ''], ['北', '']].map(f => ({ face: f[0], cls: 'is-mahjong ' + f[1] }))
         },
         {
             label: '花札の三光',
@@ -550,6 +550,7 @@
         },
         {
             label: '猫がカードに乗った',
+            head: '猫乱入',
             tagline: '手札は見えなくなった。以上',
             build: () => [{ back: true }, { face: '🐈', cls: 'is-cat' }, { back: true }]
         },
@@ -575,13 +576,13 @@
         }
     ];
 
-    function pickFinisher() {
-        const f = FINISHERS[Math.floor(Math.random() * FINISHERS.length)];
-        return { cards: f.build(), label: f.label, tagline: f.tagline };
+    function pickFinisher(label) {
+        const f = (label && FINISHERS.find(x => x.label === label)) || FINISHERS[Math.floor(Math.random() * FINISHERS.length)];
+        return { cards: f.build(), label: f.label, head: f.head || f.label, tagline: f.tagline };
     }
 
     // 全員に手札を配る。待ったをかけるチームは一度負けて見せる必要がある
-    function dealObjection(teams, winner) {
+    function dealObjection(teams, winner, finisherLabel) {
         for (let attempt = 0; attempt < 200; attempt++) {
             // 仮の勝者にはそれなりの役を持たせる
             const topCat = pickStrength();
@@ -610,7 +611,7 @@
             if (!ok) continue;
 
             const target = hands.filter(h => h.team.id === winner.id)[0];
-            target.finisher = pickFinisher();
+            target.finisher = pickFinisher(finisherLabel);
             return { hands: hands, provisional: provisional };
         }
         return null;
@@ -632,7 +633,7 @@
 
         // 「ちょっとまったー！」— 一度負けたチームが無茶苦茶な札で全部ひっくり返す
         if (Math.random() < objectionChance) {
-            const staged = dealObjection(teams, winner);
+            const staged = dealObjection(teams, winner, opts.finisher);
             if (staged) {
                 return {
                     hands: staged.hands,
@@ -686,6 +687,42 @@
             '</span>';
     }
 
+    // 見出しを置く。parts は「大逆転！」「チームA」のようなかたまり。
+    // かたまりの途中では改行せず、1つのかたまりが横幅に入らないときは文字を縮めて収める
+    function setBanner(banner, parts) {
+        if (!banner) return;
+        // 見出しは grid なので、かたまりを1つの入れ物にまとめてから置く
+        banner.innerHTML = '';
+        const wrap = document.createElement('span');
+        wrap.className = 'bn-wrap';
+        parts.forEach(p => {
+            const s = document.createElement('span');
+            s.className = 'bn';
+            s.textContent = p;
+            wrap.appendChild(s);
+        });
+        banner.appendChild(wrap);
+        requestAnimationFrame(() => {
+            banner.classList.toggle('is-wide', wrap.offsetWidth > banner.clientWidth * 0.7);
+            const max = banner.clientWidth - 32;
+            const kids = Array.from(wrap.children);
+            // 広い画面（配信）では1行に収める。2行にすると卓が押し上げられて画面からはみ出す
+            const total = kids.reduce((n, s) => n + s.offsetWidth, 0) + (kids.length - 1) * 12;
+            if (banner.clientWidth >= 600 && total > max) {
+                const k = max / total;
+                kids.forEach(s => { s.style.fontSize = Math.floor(parseFloat(getComputedStyle(s).fontSize) * k) + 'px'; });
+                return;
+            }
+            kids.forEach(s => {
+                const w = s.offsetWidth;
+                if (max > 0 && w > max) {
+                    const fs = parseFloat(getComputedStyle(s).fontSize);
+                    s.style.fontSize = Math.floor(fs * max / w) + 'px';
+                }
+            });
+        });
+    }
+
     // 役名を置く。長い役名（ストレートフラッシュ等）は折り返さず、文字を小さくして1行に収める
     function setHand(el, text) {
         if (!el) return;
@@ -727,6 +764,20 @@
     }
 
     // 結果の説明: 1行目に誰が獲得したか、2行目にひとこと（大きめ）
+    // 決着の説明が画面の下で切れないよう、見える位置までスクロールする（スマホ向け）
+    function revealNote(note) {
+        // 下に固定したボタン欄に隠れる分だけ、モーダルをスクロールする
+        requestAnimationFrame(() => {
+            if (!note) return;
+            const modal = note.closest('.modal');
+            const content = note.closest('.modal-content');
+            const foot = content && content.querySelector('.modal-footer');
+            if (!modal || !foot) return;
+            const over = note.getBoundingClientRect().bottom + 12 - foot.getBoundingClientRect().top;
+            if (over > 0) modal.scrollBy({ top: over, behavior: 'smooth' });
+        });
+    }
+
     function setNote(note, main, sub) {
         note.textContent = main;
         if (sub) {
@@ -1152,7 +1203,7 @@
 
     /* ---------- 紙吹雪 ---------- */
 
-    function confetti(host, durationMs) {
+    function confetti(host, durationMs, linger) {
         if (!host) return;
         const canvas = document.createElement('canvas');
         canvas.className = 'sd-confetti';
@@ -1165,9 +1216,9 @@
         const g = canvas.getContext('2d');
         const colors = ['#ffcf3a', '#ffe680', '#f2a90f', '#3ddc97', '#63b3ff', '#ff8fb3', '#ffffff', '#e8333a'];
         const bits = [];
-        const count = Math.round(Math.max(60, Math.min(190, rect.width * 0.17)));
+        const count = Math.round(Math.max(80, Math.min(280, rect.width * 0.25)));
         for (let i = 0; i < count; i++) {
-            const ribbon = Math.random() < 0.18;
+            const ribbon = Math.random() < 0.3;
             bits.push({
                 ribbon,
                 x: Math.random() * canvas.width,
@@ -1183,6 +1234,10 @@
         }
 
         const until = Date.now() + (durationMs || 2600);
+        // 余韻は、勝者の見出しが出ていてモーダルが開いている間だけ（他の紙吹雪が出たら止める）
+        const lingerOk = () => !!host.querySelector('.showdown-banner.is-win, .showdown-banner.is-comeback') &&
+            !!host.closest('.modal.show') && host.querySelector('.sd-confetti:last-of-type') === canvas;
+        setTimeout(() => { canvas.classList.add('is-behind'); }, 650);
 
         (function frame() {
             g.clearRect(0, 0, canvas.width, canvas.height);
@@ -1205,6 +1260,14 @@
                 g.restore();
             });
             if (Date.now() < until) {
+                requestAnimationFrame(frame);
+            } else if (linger && canvas.isConnected && lingerOk()) {
+                // 余韻: 少しずつ数を減らし、ゆっくり降る数十枚だけ残す
+                if (!canvas.dataset.linger) {
+                    canvas.dataset.linger = '1';
+                    bits.splice(Math.min(bits.length, 34));
+                    bits.forEach(b => { b.vy *= 0.45; b.vx *= 0.5; });
+                }
                 requestAnimationFrame(frame);
             } else {
                 canvas.style.transition = 'opacity .6s';
@@ -1363,11 +1426,11 @@
 
             if (provLead) {
                 banner.className = 'showdown-banner is-win';
-                banner.textContent = packet.provisional.name + ' 逃げ切り';
+                setBanner(banner, [packet.provisional.name, '逃げ切り！']);
                 if (sound) sfx.win();
             } else {
                 banner.className = 'showdown-banner is-comeback';
-                banner.textContent = '大逆転  ' + packet.provisional.name;
+                setBanner(banner, ['大逆転！', packet.provisional.name]);
                 if (sound) sfx.comeback();
             }
 
@@ -1392,7 +1455,7 @@
             const winHand = packet.hands[winIndex];
 
             winRow.classList.add('is-objector');
-            banner.textContent = 'ちょっとまったー！！　' + packet.winner.name;
+            setBanner(banner, ['ちょっとまったー！！', packet.winner.name]);
             await wait(1200);
 
             const holder = winRow.querySelector('.sd-cards');
@@ -1417,7 +1480,18 @@
                 await wait(slamGap);
             }
 
-            setHand(winRow.querySelector('.sd-hand'), winHand.finisher.label);
+            const keyOf = c => c.joker ? 'joker' : c.face ? 'f:' + c.face : c.back ? 'back' : 'c:' + c.rank;
+            const sameAll = finisherCards.length > 0 && finisherCards.every(c => keyOf(c) === keyOf(finisherCards[0]));
+            const plain = finisherCards.length > 0 && !finisherCards[0].face && !finisherCards[0].joker;
+            if (sameAll && finisherCards.length >= (plain ? 6 : 3)) {
+                holder.classList.add('is-stack');
+                const badge = document.createElement('span');
+                badge.className = 'sd-count';
+                badge.textContent = '×' + finisherCards.length;
+                holder.appendChild(badge);
+                if (sound) sfx.slam(finisherCards.length);
+            }
+            setHand(winRow.querySelector('.sd-hand'), winHand.finisher.head || winHand.finisher.label);
             winRow.classList.add('is-hit');
             await wait(700);
 
@@ -1436,10 +1510,12 @@
             setTimeout(() => stage.classList.remove('is-flash'), 500);
 
             banner.className = 'showdown-banner is-comeback';
-            banner.textContent = winHand.finisher.label + '  ' + packet.winner.name;
+            setBanner(banner, [(winHand.finisher.head || winHand.finisher.label) + 'で大逆転！', packet.winner.name]);
+            winRow.classList.add('is-swapped');
             setNote(note, packet.winner.name + ' が交渉権を獲得！', winHand.finisher.tagline);
+            revealNote(note);
             if (sound) sfx.comeback();
-            confetti(stage, 3200);
+            confetti(stage, 3200, true);
             return;
         }
 
@@ -1458,18 +1534,19 @@
 
         if (packet.comeback && packet.comeback.isComeback) {
             banner.className = 'showdown-banner is-comeback';
-            banner.textContent = '大逆転  ' + packet.winner.name;
+            setBanner(banner, ['大逆転！', packet.winner.name]);
             if (sound) sfx.comeback();
         } else {
             banner.className = 'showdown-banner is-win';
-            banner.textContent = packet.winner.name + ' 逃げ切り';
+            setBanner(banner, [packet.winner.name, '逃げ切り！']);
             if (sound) sfx.win();
         }
 
-        confetti(stage, 2800);
+        confetti(stage, 2800, true);
 
         const flavor = flavorFor(winnerHand.result);
         setNote(note, packet.winner.name + ' が交渉権を獲得！', flavor);
+        revealNote(note);
     }
 
     global.Showdown = {

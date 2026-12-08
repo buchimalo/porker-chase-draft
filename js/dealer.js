@@ -46,14 +46,14 @@
             cat.className = 'sd-dealer-cat is-' + p;
         }
 
-        function say(text) {
+        function say(text, keep) {
             clearTimeout(bubTimer);
             if (!text) { bub.classList.remove('on'); return; }
             bub.textContent = text;
             bub.classList.remove('on');
             void bub.offsetWidth;
             bub.classList.add('on');
-            bubTimer = setTimeout(() => bub.classList.remove('on'), 2200);
+            if (!keep) bubTimer = setTimeout(() => bub.classList.remove('on'), 2200);
         }
 
         // 待っているあいだはときどき瞬きする
@@ -86,7 +86,7 @@
             if (next === scene) return;
             scene = next;
             setPose(next === 'comeback' ? 'win' : next);
-            say(pick(LINES[next] || ['']));
+            say(pick(LINES[next] || ['']), next === 'win' || next === 'comeback');
             if (next === 'sit') idleBlink();
         }
 
