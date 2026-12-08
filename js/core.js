@@ -304,7 +304,8 @@
 
     // まだ回していないルーレット指名（当選すると playerName が実際の選手名に変わる）
     function isRouletteWaiting(nomination) {
-        if (!nomination || isLost(nomination)) return false;
+        // 仮出しはまだ送っていないので、回す対象にしない（確定してから回す）
+        if (!nomination || isLost(nomination) || isTentative(nomination)) return false;
         if (nomination.rouletteWon) return false;
         return isRouletteName(nomination.playerName);
     }
@@ -611,7 +612,7 @@
 
             const target = document.getElementById('lottery-player');
             if (target) target.textContent = live.player || '';
-            new global.bootstrap.Modal(modalEl).show();
+            global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
             global.Showdown.play(live.packet, {
                 stage: modalEl.querySelector('.lottery-stage'),
@@ -683,7 +684,7 @@
                 };
                 modalEl.addEventListener('shown.bs.modal', once);
             }
-            new global.bootstrap.Modal(modalEl).show();
+            global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }, error => console.error('ルーレットの受信に失敗:', error));
     }
 
@@ -793,7 +794,7 @@
         button.addEventListener('click', () => {
             player.src = 'https://www.youtube.com/embed/' + PNOSUKE_VIDEO +
                 '?autoplay=1&rel=0&playsinline=1';
-            new bootstrap.Modal(modal).show();
+            bootstrap.Modal.getOrCreateInstance(modal).show();
         });
 
         // 閉じ始めた時点で破棄する。hidden だと閉じるアニメーションの完了待ちに

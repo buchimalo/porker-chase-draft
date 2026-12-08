@@ -273,10 +273,14 @@
         const pool = D.playerPool({ players: state.players });
         // 全巡ぶんの使用済み（当選したルーレット枠もここに入る）
         const used = D.takenPlayers(state.nominations, state.settings.totalRounds);
+        // この巡を送信済みなら、もう選び直せない。同じ巡の指名はすべて「確定済」として見せる
+        const mine = myNomination();
+        const done = D.isActive(mine);
         return {
             taken: takenBefore(),
             others: othersNow(),
-            phase: myPhase(),
+            phase: done ? Infinity : myPhase(),
+            mine: done ? D.normalizeName(mine.playerName) : null,
             used: used,
             nextSlot: rouletteSlots(pool).find(name => !used.has(D.normalizeName(name))) || null
         };
@@ -288,6 +292,8 @@
 
         const before = ctx.taken.get(key);
         if (before) return { text: before.round + '巡目で指名済' };
+
+        if (ctx.mine && key === ctx.mine) return { text: 'この巡で指名済' };
 
         // ルーレット枠は番号順に1つずつ。①を消費するまで②以降は選べない
         if (D.isRouletteName(name) && key !== D.normalizeName(ctx.nextSlot || '')) {
@@ -550,7 +556,7 @@
         document.getElementById('confirmPlayerName').textContent = name;
         document.getElementById('confirm-warnings').innerHTML = warningHtml(collectWarnings(name));
 
-        new bootstrap.Modal(document.getElementById('confirmModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmModal')).show();
     }
 
     function confirmNomination() {
@@ -583,7 +589,7 @@
             document.getElementById('results-container'),
             state.teams, state.nominations, state.settings.totalRounds
         );
-        new bootstrap.Modal(document.getElementById('resultsModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('resultsModal')).show();
     }
 
     /* ---------- localStorage（プライベートモード対策） ---------- */

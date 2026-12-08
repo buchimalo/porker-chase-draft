@@ -396,8 +396,8 @@
     }
 
     // この巡でまだ回していないルーレット指名
-    function pendingRoulettes() {
-        if (!revealed()) return [];
+    function pendingRoulettes(ignoreReveal) {
+        if (!ignoreReveal && !revealed()) return [];
         const round = D.roundData(state.nominations, state.currentRound);
 
         // ルーレットが複数チームで被っている間は、先にポーカー抽選で1チームに絞る
@@ -479,7 +479,7 @@
             applyBtn.disabled = true;
         }
 
-        new bootstrap.Modal(document.getElementById('rouletteModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('rouletteModal')).show();
     }
 
     function runRoulette() {
@@ -681,14 +681,20 @@
         return {
             pending: teams.filter(t => !D.isActive(round[t.id])),
             conflicts: D.findConflicts(state.nominations, state.currentRound),
-            // 重複中は「抽選待ち」で既に数えているので、回転待ちは重複解消後だけ
-            roulettes: pendingRoulettes().map(entry => entry.team)
+            // 重複中は「抽選待ち」で既に数えているので、回転待ちは重複解消後だけ。
+            // 伏せ中でも回していないルーレットは残っているので数える
+            roulettes: pendingRoulettes(true).map(entry => entry.team),
+            // 伏せたまま次の巡へ進むと、抽選もルーレットも誰の目にも触れずに終わる
+            hidden: !revealed()
         };
     }
 
     function blockerText() {
         const b = roundBlockers();
         const parts = [];
+        // 伏せ中は中身（誰が何を出したか）を出さない
+        if (b.hidden && !b.pending.length) return '公開待ち（全チーム送信済み・まだ伏せています）';
+        if (b.hidden) return '未指名 ' + b.pending.length + 'チーム（' + b.pending.map(t => t.name).join('・') + '）';
         if (b.pending.length) {
             parts.push('未指名 ' + b.pending.length + 'チーム（' +
                 b.pending.map(t => t.name).join('・') + '）');
@@ -707,7 +713,7 @@
     // 次の巡へ進める状態か
     function canAdvance() {
         const b = roundBlockers();
-        return !b.pending.length && !b.conflicts.length && !b.roulettes.length;
+        return !b.hidden && !b.pending.length && !b.conflicts.length && !b.roulettes.length;
     }
 
     // 次へボタンの状態を更新する
@@ -828,7 +834,7 @@
     function openTeamsModal() {
         teamDraft = currentTeams().map(team => ({ id: team.id, name: team.name, icon: team.icon || '', color: team.color }));
         renderTeamEditor();
-        new bootstrap.Modal(document.getElementById('teamsModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('teamsModal')).show();
     }
 
     function nextTeamId() {
@@ -1033,7 +1039,7 @@
         document.getElementById('player-add-input').value = '';
         document.getElementById('bulk-block').classList.add('hide');
         renderPlayerEditor();
-        new bootstrap.Modal(document.getElementById('playersModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('playersModal')).show();
     }
 
     function renderPlayerEditor() {
@@ -1171,7 +1177,7 @@
         document.getElementById('btn-spin').disabled = false;
         document.getElementById('btn-apply-lottery').disabled = true;
 
-        new bootstrap.Modal(document.getElementById('lotteryModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('lotteryModal')).show();
     }
 
     /* ---------- 抽選の種類（ポーカー・封筒・あみだ・ガラガラ・ビーチフラッグ） ---------- */
@@ -1360,7 +1366,7 @@
     function openRouletteEditor() {
         rouletteDraft = D.roulettePool({ roulette: state.roulette }).slice();
         renderRouletteEditor();
-        new bootstrap.Modal(document.getElementById('rouletteEditModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('rouletteEditModal')).show();
     }
 
     function renderRouletteEditor() {
@@ -1443,7 +1449,7 @@
 
     function showPlayerList() {
         renderPlayerList();
-        new bootstrap.Modal(document.getElementById('playerListModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('playerListModal')).show();
     }
 
     function renderPlayerList() {
@@ -1534,7 +1540,7 @@
 
     function showResults() {
         renderResults();
-        new bootstrap.Modal(document.getElementById('resultsModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('resultsModal')).show();
     }
 
     function renderResults() {
