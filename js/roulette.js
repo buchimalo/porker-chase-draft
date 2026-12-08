@@ -233,12 +233,23 @@
         if (!n) return Promise.resolve();
 
         const seg = TAU / n;
-        // セグメント内で少しばらけさせる（毎回きっちり中央だと機械的に見える）
-        const jitter = (Math.random() - 0.5) * seg * 0.7;
+        // セグメント内で少しばらけさせる（毎回きっちり中央だと機械的に見える）。
+        // 振り幅は半マス未満に抑える。はみ出すと止まる位置がずれる
+        const jitter = (Math.random() - 0.5) * seg * 0.5;
         const target = -((winnerIndex + 0.5) * seg) + jitter;
         const cur = ((st.theta % TAU) + TAU) % TAU;
         const delta = (((target - cur) % TAU) + TAU) % TAU + TAU * (MIN_TURNS + Math.floor(Math.random() * 3));
         const start = st.theta;
+
+        // 寸止め。ひとつ手前のマスで止まりかけてから、最後にもう1マス送る。
+        // そのまま減速すると後半で答えが見えてしまうので、決着を最後に寄せる。
+        // 送る量は「1マス」か、たまに「2マス」。まれに寸止めなしで素直に止める。
+        // ただしマス数を超えて送ると一周して同じマスに戻り、寸止めにならない
+        const r = Math.random();
+        const maxTease = Math.min(2, n - 1);
+        const tease = Math.min(r < 0.12 ? 0 : (r < 0.85 ? 1 : 2), maxTease);
+        const creep = seg * tease;          // 最後に送る角度
+        const creepMs = tease ? Math.min(1900, 900 + 500 * tease) : 0;
 
         const reduce = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         st.spinning = true;
@@ -259,9 +270,38 @@
         st.countLast = null;
         showCount(host, '');
 
+        // 時刻 → 角度。寸止めまでで (delta - creep) を使い切り、
+        // 残りの creep を最後にゆっくり送る。終点は必ず start + delta
+        const teaseEnd = SPIN_MS - creepMs;
+        function angleAt(el) {
+            if (el <= HEY_MS) return start;
+            if (el < teaseEnd) {
+                const t = (el - HEY_MS) / (teaseEnd - HEY_MS);
+                return start + (delta - creep) * (1 - Math.pow(1 - t, 3));
+            }
+            if (!creepMs) return start + delta;
+            const t = Math.min(1, (el - teaseEnd) / creepMs);
+            return start + (delta - creep) + creep * (1 - Math.pow(1 - t, 2));
+        }
+
         return startBgm(options.sound !== false).then(audio => new Promise(resolve => {
             const t0 = performance.now();
+            let settled = false;
+            const done = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(guard);
+                finish();
+                resolve();
+            };
+
+            // タブが裏に回ると requestAnimationFrame が止まる。
+            // そのままだと回転が終わらず「結果を確定する」が押せないので、
+            // 時間だけは必ず進める保険をかけておく
+            const guard = setTimeout(done, SPIN_MS + 800);
+
             function step(now) {
+                if (settled) return;
                 // 音が鳴っていれば音の時刻に従う（端末差で演出がずれないように）
                 const el = (audio && !audio.paused && !audio.ended && audio.currentTime > 0.02)
                     ? audio.currentTime * 1000
@@ -269,12 +309,11 @@
 
                 showCount(host, countText(el));
 
-                const t = Math.max(0, Math.min(1, (el - HEY_MS) / (SPIN_MS - HEY_MS)));
-                st.theta = start + delta * (1 - Math.pow(1 - t, 3));
+                st.theta = angleAt(el);
                 draw(host);
 
                 if (el < SPIN_MS) requestAnimationFrame(step);
-                else { finish(); resolve(); }
+                else done();
             }
             requestAnimationFrame(step);
         }));
