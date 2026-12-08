@@ -3981,3 +3981,89 @@ table.tbl tbody tr:hover .round-cell.is-repeat {
         grid-template-columns: 72px minmax(0, 1fr);
     }
 }
+
+/* ちょっとまったで出る、トランプ以外の決着札。
+   白いトランプと見分けがつくよう、種類ごとに地の色を変える */
+#lotteryModal .pcard.is-special,
+#lotteryModal .pcard.is-joker {
+    background: #2d2a2e;
+    color: #fff;
+    border-color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-special b,
+#lotteryModal .pcard.is-joker b {
+    font-size: 19px;
+    line-height: 1;
+}
+
+#lotteryModal .pcard.is-joker {
+    background: #b98cff;
+}
+
+#lotteryModal .pcard.is-hanafuda {
+    background: #e0302f;
+}
+
+#lotteryModal .pcard.is-mahjong {
+    background: #f4f1e8;
+    color: #2d2a2e;
+    box-shadow: 0 3px 0 #2f7d4f, 0 4px 0 #2d2a2e;
+}
+
+#lotteryModal .pcard.is-uno {
+    background: #ff8a00;
+}
+
+#lotteryModal .pcard.is-uno b {
+    font-size: 14px;
+}
+
+#lotteryModal .pcard.is-dice {
+    background: #fff;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-coin,
+#lotteryModal .pcard.is-chip {
+    background: #f3c24a;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-crown {
+    background: #ffd24d;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-infinity {
+    background: #6f4bd8;
+}
+
+#lotteryModal .pcard.is-infinity b {
+    font-size: 23px;
+    color: #fff;
+}
+
+#lotteryModal .pcard.is-paper {
+    background: #fff;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-shogi {
+    background: #e8c27a;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-hand {
+    background: #ffd6a8;
+    color: #2d2a2e;
+}
+
+#lotteryModal .pcard.is-glitch {
+    background: #0e7c8a;
+}
+
+#lotteryModal .pcard.is-cat {
+    background: #ffb3c9;
+    color: #2d2a2e;
+}
