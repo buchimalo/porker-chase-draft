@@ -3946,3 +3946,38 @@ table.tbl tbody tr:hover .round-cell.is-repeat {
         height: 42px;
     }
 }
+
+/* 手札の位置を全行でそろえる。
+   各行が別々のグリッドなので、名前や役名の長さで列幅が変わり、カードがずれていた。
+   列幅を固定し、長い役名（ストレートフラッシュ等）は2行に折り返す */
+#lotteryModal .sd-row {
+    grid-template-columns: 128px minmax(0, 1fr) 128px;
+}
+
+#lotteryModal .sd-team {
+    min-width: 0;
+    overflow: hidden;
+}
+
+#lotteryModal .sd-cards {
+    justify-content: center;
+}
+
+#lotteryModal .sd-hand {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: right;
+}
+
+@media (max-width: 991px) {
+    #lotteryModal .sd-row {
+        grid-template-columns: 96px minmax(0, 1fr) 96px;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .sd-row {
+        grid-template-columns: 72px minmax(0, 1fr);
+    }
+}
