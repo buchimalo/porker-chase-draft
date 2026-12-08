@@ -314,21 +314,22 @@
         let story = 'solo';
         if (n > 1) {
             story = pick(['comeback', 'comeback', 'scare', 'photo']);
+            // どの筋書きでも、勝者が前に出るのはゴール直前にする
             if (story === 'comeback') {
-                // 序盤もたつく → 終盤の猛ダッシュで差し切る
-                scale(w, 0, 0.6, rand(0.72, 0.84));
-                if (Math.random() < 0.5) addFall(w, rand(0.16, 0.3));
-                addDash(w, rand(0.66, 0.76), rand(0.14, 0.2));
+                // 序盤もたつく → ゴール前の猛ダッシュで差し切る
+                scale(w, 0, 0.7, rand(0.74, 0.86));
+                if (Math.random() < 0.5) addFall(w, rand(0.16, 0.32));
+                addDash(w, rand(0.8, 0.86), rand(0.12, 0.17));
             } else if (story === 'scare') {
                 // 先頭を走る → こけて抜かれる → 最後に取り返す
                 scale(w, 0, 0.5, rand(1.08, 1.18));
                 addFall(w, rand(0.52, 0.64));
-                addDash(w, rand(0.8, 0.86), rand(0.1, 0.13));
+                addDash(w, rand(0.86, 0.9), rand(0.09, 0.12));
             } else {
                 // 写真判定: 別のネコが粘り、ゴール前で並ぶ
                 const rival = pick(losers);
-                scale(rival, 0.15, 0.88, rand(1.08, 1.16));
-                addDash(w, rand(0.84, 0.89), rand(0.08, 0.1));
+                scale(rival, 0.15, 0.9, rand(1.08, 1.16));
+                addDash(w, rand(0.88, 0.92), rand(0.07, 0.09));
             }
             // ほかのネコにも見せ場
             if (Math.random() < 0.75) addFall(pick(losers), rand(0.22, 0.78));
@@ -345,11 +346,12 @@
 
         const finals = new Array(n);
         finals[w] = 1;
+        // 2着は鼻差。後ろも離しすぎず、ゴール前は団子で突っ込ませる
         const order = losers.slice().sort((a, b) => cum[b][K] - cum[a][K]);
-        let gap = story === 'photo' ? rand(0.006, 0.016) : rand(0.025, 0.07);
+        let gap = rand(0.003, 0.012);
         order.forEach(i => {
             finals[i] = 1 - gap;
-            gap += rand(0.03, 0.09);
+            gap += rand(0.012, 0.04);
         });
 
         const curves = cum.map((c, i) => {
@@ -371,19 +373,28 @@
         };
         let changes = 0;
         let prev = leaderAt(Math.round(K * 0.12));
-        let lateOther = false;
+        let lastOther = 0;      // 勝者以外が先頭だった最後の区間
+        let maxSpread = 0;      // 終盤の 1位と2位の差（大きいと決着が見えてしまう）
         for (let k = Math.round(K * 0.12) + 1; k <= K; k++) {
             const l = leaderAt(k);
             if (l !== prev) { changes++; prev = l; }
-            if (k >= K * 0.7 && k <= K * 0.97 && l !== w) lateOther = true;
+            if (l !== w && k < K) lastOther = k;
+            if (k >= K * 0.75 && k < K) {
+                const sorted = curves.map(c => c[k]).sort((a, b) => b - a);
+                maxSpread = Math.max(maxSpread, sorted[0] - sorted[1]);
+            }
         }
         const need = n >= 3 ? 2 : 1;
-        return { ok: changes >= need && lateOther, value: changes + (lateOther ? 5 : 0) };
+        // 勝者が先頭に立つのは最後の 7% 以内（約1秒）、終盤の首位争いは僅差
+        const late = lastOther >= K * 0.93;
+        const close = maxSpread <= 0.05;
+        const value = changes + (late ? 10 : lastOther / K * 5) + (close ? 5 : -maxSpread * 20);
+        return { ok: changes >= need && late && close, value };
     }
 
     function makeRace(n, w) {
         let best = null;
-        for (let attempt = 0; attempt < 80; attempt++) {
+        for (let attempt = 0; attempt < 300; attempt++) {
             const race = buildRace(n, w);
             const score = judge(race);
             if (score.ok) return race;
