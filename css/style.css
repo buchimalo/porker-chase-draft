@@ -3164,3 +3164,253 @@ table.tbl tbody tr:hover .round-cell.is-repeat {
     margin: 0 0 16px;
     flex-wrap: wrap;
 }
+
+/* ============================================================
+   ルーレット枠の抽選 — ぶちネコの短距離レース
+   ============================================================ */
+
+.race {
+    position: relative;
+    width: 100%;
+    margin: 6px 0 12px;
+}
+
+.race-track {
+    position: relative;
+    width: 100%;
+}
+
+/* 走路（タータン）。ネコは上にはみ出してよいので、地面だけ角を丸めて切る */
+.race-ground {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 3px solid #2d2a2e;
+    border-radius: 16px;
+    background: #c4583c;
+    box-shadow: 0 6px 0 #2d2a2e;
+}
+
+.race-lane {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-bottom: 2px solid rgba(255, 255, 255, .7);
+}
+
+.race-lane:nth-child(even) {
+    background: rgba(0, 0, 0, .07);
+}
+
+.race-lane.is-win {
+    background: rgba(255, 243, 168, .45);
+}
+
+.race-name {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    max-width: var(--nameW, 110px);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px 2px 4px;
+    background: #fff;
+    color: #2d2a2e;
+    border: 2.5px solid #2d2a2e;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 2;
+}
+
+.race-name b {
+    flex: 0 0 auto;
+    min-width: 20px;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: var(--lane);
+    color: #2d2a2e;
+    text-align: center;
+    font-family: "Dela Gothic One", sans-serif;
+    font-weight: 400;
+}
+
+.race-start {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #fff;
+    opacity: .85;
+}
+
+.race-finish {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    background: repeating-conic-gradient(#fff 0 25%, #2d2a2e 0 50%) 0 0 / 14px 14px;
+}
+
+.race-rank {
+    position: absolute;
+    left: calc(var(--nameW, 110px) + 16px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    font-family: "Dela Gothic One", sans-serif;
+    font-size: 22px;
+    color: #fff;
+    -webkit-text-stroke: 5px #2d2a2e;
+    paint-order: stroke fill;
+    z-index: 2;
+}
+
+.race.is-done .race-rank {
+    display: block;
+}
+
+.race-lane.is-win .race-rank {
+    color: #fff3a8;
+    font-size: 28px;
+}
+
+.race-cat {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 50% 88%;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.race-body,
+.race-body svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.race-cat.is-win .race-body {
+    animation: race-hop .36s ease-in-out infinite alternate;
+}
+
+@keyframes race-hop {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-18%);
+    }
+}
+
+/* 猛ダッシュの集中線 */
+.race-cat.is-dash::before {
+    content: "";
+    position: absolute;
+    right: 80%;
+    top: 28%;
+    width: 80%;
+    height: 44%;
+    background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .95) 0 3px, transparent 3px 9px);
+    border-radius: 4px;
+}
+
+/* こけたときの星 */
+.race-stars {
+    position: absolute;
+    left: 50%;
+    top: -4%;
+    display: none;
+    transform: translateX(-50%);
+    color: #ffe14d;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    -webkit-text-stroke: 1px #2d2a2e;
+    white-space: nowrap;
+    animation: race-dizzy .5s linear infinite;
+}
+
+.race-cat.is-fall .race-stars {
+    display: block;
+}
+
+@keyframes race-dizzy {
+    to {
+        transform: translateX(-50%) rotate(360deg);
+    }
+}
+
+.race-bub {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    display: none;
+    transform: translate(-50%, -100%);
+    padding: 4px 11px 5px;
+    border: 3px solid #2d2a2e;
+    border-radius: 14px;
+    background: #fff;
+    color: #2d2a2e;
+    box-shadow: 0 4px 0 #2d2a2e;
+    font-weight: 800;
+    font-size: 14px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.race-bub::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -12px;
+    margin-left: -8px;
+    border: 8px solid transparent;
+    border-top: 10px solid #2d2a2e;
+    border-bottom: 0;
+}
+
+.race-bub.on {
+    display: block;
+    animation: race-bub .3s cubic-bezier(.3, 1.7, .5, 1);
+}
+
+@keyframes race-bub {
+    from {
+        transform: translate(-50%, -100%) scale(.3);
+    }
+
+    to {
+        transform: translate(-50%, -100%) scale(1);
+    }
+}
+
+.race .rl-count {
+    position: absolute;
+    inset: 0;
+}
+
+@media (max-width: 720px) {
+    .race-name {
+        font-size: 11px;
+    }
+
+    .race-bub {
+        font-size: 12px;
+    }
+
+    .race-rank {
+        left: calc(var(--nameW, 90px) + 10px);
+        font-size: 18px;
+    }
+}

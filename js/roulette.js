@@ -1,35 +1,181 @@
-// js/roulette.js — ルーレット抽選の盤面と回転演出
+// js/roulette.js — ルーレット枠の抽選（ぶちネコの短距離レース）
 //
-// ポーカー抽選（showdown.js）とは別枠。指名で「ルーレット枠」を選んだチームが
-// 盤を回して、止まったところの選手をそのまま獲得する。
+// 指名で「ルーレット枠」を選んだチームのために、出目の選手をネコに見立てて走らせ、
+// 1着になった選手をそのまま獲得させる。
 //
-// 盤は canvas で描く。BGM の決めの位置（16.9秒）で必ず止まるので、
-// 音を切っている端末でも同じ時間で終わる＝観戦側と進行役がずれない。
+// 当選者は呼び出し側が先に均等ランダムで決めている。ここはその結果になるように
+// 走り方（こける・猛ダッシュ・抜きつ抜かれつ）を組み立てるだけで、勝敗は変えない。
+// ゴールの時刻は固定なので、音を切っている端末でも進行役と同じ瞬間に決着する。
+//
+// 呼び出し側（main.js / core.js）との約束は以前のルーレット盤と同じ:
+//   render(host, items) / spin(host, items, winnerIndex, opts) / highlight(...)
 (function (global) {
     'use strict';
 
-    /* ---------- 見た目 ---------- */
+    /* ---------- 色 ---------- */
 
-    const COLORS = ['#ffa53a', '#6fa4ec', '#ff8fb3', '#cfae3e', '#8d9197'];
-    const INK = '#2d2a2e';
-    const HIT = '#fff3a8';
+    // ゼッケン・レーン名の色。毛色（SKINS）と同じ並び
+    const COLORS = ['#ffa53a', '#6fa4ec', '#8d9197', '#cfae3e', '#ff8fb3', '#3ddc97', '#b98cff', '#ff7a59'];
+    // ネコの毛色。走っていても見分けられるよう、1匹ずつ変える
+    const SKINS = ['#ffd6a8', '#cfe2ff', '#e4e5ea', '#fff0b0', '#ffd6e4', '#cdf3df', '#e6d7ff', '#ffd2c6'];
 
     /* ---------- 時間 ---------- */
 
     const BGM_SRC = 'sounds/roulette-bgm.mp3';
-    const SPIN_MS = 16900;   // BGM の決めの位置。ここで必ず止める
-    const HEY_MS = 840;      // 「3・2・1・HEY!」が終わって回り出すまで
-    const MIN_TURNS = 6;
+    const GO_MS = 840;          // 3・2・1 が終わって走り出す
+    const FINISH_MS = 16900;    // BGM の決めの位置。ここで 1着がゴールする
+    const K = 96;               // 走りの解像度（区間の数）
 
-    const TAU = Math.PI * 2;
+    /* ---------- 小物 ---------- */
 
     function esc(str) {
         return String(str).replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         })[c]);
     }
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function ease(u) { return u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
 
-    /* ---------- BGM ---------- */
+    /* ============================================================
+       ぶちネコ（「順位抽選ルーレット」から移植）
+       ============================================================ */
+
+    const LINE = '#2b0a0a';
+    const INK = '#2d2a2e';
+    let uid = 0;
+
+    const EAR_L = 'M184 238C185 219 190 199 196 183C197 180 200 180 202 181C216 187 229 195 240 206';
+    const EAR_R = 'M418 238C417 219 412 199 406 183C405 180 402 180 400 181C386 187 373 195 362 206';
+    const MOUTH = 'M282.5 414.5C290 414 297 411.5 302 411C307 411.5 314 414 321.5 414.5C321 432 314 443 302 443C290 443 283 432 282.5 414.5Z';
+    const ARMP = 'M94 360L138 430L156 413L120 352Z';
+
+    function heart(x, y) {
+        return '<path transform="translate(' + x + ' ' + y + ')" fill="#fda0bd" d="M0 8C-5 3-10 0-10-4.5C-10-9-4-10 0-5.5C4-10 10-9 10-4.5C10 0 5 3 0 8Z"/>';
+    }
+
+    function arm(held, skin) {
+        return '<g stroke-linejoin="round"><path d="M94 360L135 427C137 431 140 431 143 429C149 426 153 421 156 416C157 413 157 411 155 408L120 352Z" fill="' + skin + '" stroke="' + LINE + '" stroke-width="6.6"/>' +
+            (held || '') +
+            '<circle cx="103.5" cy="339.5" r="21.5" fill="#fdeaf0" stroke="' + LINE + '" stroke-width="6.8"/>' +
+            '<g fill="#fd8fb3"><ellipse cx="104.3" cy="343.8" rx="8.8" ry="6.6" transform="rotate(-8 104 344)"/>' +
+            '<circle cx="91.5" cy="337.8" r="3.4"/><circle cx="99.4" cy="330.8" r="3.9"/><circle cx="109.8" cy="331" r="3.7"/></g></g>';
+    }
+
+    const MIC = '<g transform="translate(96 300) rotate(-12)"><rect x="-9" y="0" width="18" height="95" rx="9" fill="#5c5560" stroke="' + INK + '" stroke-width="5"/><circle cy="-6" r="28" fill="#d8d3df" stroke="' + INK + '" stroke-width="6"/><path d="M-18-16h36M-22-4h44M-18 8h36" stroke="#9c94a6" stroke-width="4"/></g>';
+    const BOW = '<g transform="translate(372 190) rotate(18)"><path d="M0 0L-44-26Q-54 0-44 26ZM0 0L44-26Q54 0 44 26Z" fill="#ff8fb3" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round"/><circle r="13" fill="#fff" stroke="' + INK + '" stroke-width="5"/></g>';
+    const CAP = '<g transform="translate(301 222)"><path d="M-120 18C-118-60-60-96 0-96C66-96 120-58 120 18Z" fill="#6fa4ec" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round"/><path d="M-120 18C-170 20-196 6-200-6C-170-14-140-8-118 4" fill="#ffa53a" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round"/><circle cy="-96" r="12" fill="#ffa53a" stroke="' + INK + '" stroke-width="6"/><text y="-12" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="56" fill="#fff">B</text></g>';
+    const SHADES = '<g><path d="M206 330h80q4 34-38 38q-40-2-42-38zM316 330h80q-2 36-42 38q-42-4-38-38z" fill="#2b1b26" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round"/><path d="M286 336q15-8 30 0" fill="none" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/><path d="M222 342l20-8M332 342l20-8" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/></g>';
+    const ANGER = '<g transform="translate(445 215)" stroke="#e0302f" stroke-width="10" fill="none" stroke-linecap="round"><path d="M-24-8q15 0 15-15M8-24q0 15 15 15M24 8q-15 0-15 15M-8 24q0-15-15-15"/></g>';
+
+    // ゼッケン（胸の番号布）。レーン色で塗って、何番のネコか分かるようにする
+    function bib(num, color) {
+        return '<g transform="translate(301 506)"><rect x="-44" y="-26" width="88" height="54" rx="11" fill="#fff" stroke="' + INK + '" stroke-width="6"/>' +
+            '<rect x="-44" y="-26" width="88" height="14" rx="7" fill="' + color + '"/>' +
+            '<text y="22" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="38" fill="' + INK + '">' + num + '</text></g>';
+    }
+
+    function eye(x, o) {
+        let s = '<g transform="translate(' + (x + o.look[0]) + ' ' + (346.4 + o.look[1]) + ')">';
+        const e = o.eyes;
+        if (e === 'open' || e === 'sparkle' || e === 'surprise') {
+            s += '<g' + (e === 'surprise' ? ' transform="scale(1.25)"' : e === 'sparkle' ? ' transform="scale(1.2)"' : '') + '>' +
+                '<ellipse rx="13.6" ry="17" fill="#fff"/><ellipse rx="12.5" ry="16" fill="#2a0a0a"/>' +
+                '<ellipse cx="2" cy="8.5" rx="7" ry="5.5" fill="#5d2424"/><circle cx="-4.5" cy="-6.5" r="5" fill="#fff"/>' +
+                (e === 'sparkle' ? '<circle cx="5" cy="5" r="3" fill="#fff"/><circle cx="-3" cy="8" r="2" fill="#ffd0de"/>' : '') + '</g>';
+        }
+        const st = 'fill="none" stroke="' + LINE + '" stroke-width="6" stroke-linecap="round"';
+        if (e === 'blink') s += '<path d="M-13 2Q0 9 13 2" ' + st + '/>';
+        if (e === 'happy') s += '<path d="M-14 6Q0 -14 14 6" ' + st + '/>';
+        if (e === 'sleepy') s += '<path d="M-13 0L13 0" ' + st + '/>';
+        if (e === 'dizzy') s += '<path d="M-11-11L11 11M11-11L-11 11" ' + st + '/>';
+        return s + '</g>';
+    }
+
+    function catSvg(o, extra) {
+        o = Object.assign({ armL: 0, armR: 0, tail: 0, eyes: 'open', mouth: 'smile', squash: 0, brow: 0, look: [0, 0], heldR: '', skin: '#fddfe6' }, o);
+        const SKIN = o.skin;
+        const id = 'rk' + (uid++);
+        const sx = 1 + o.squash * 0.5, sy = 1 - o.squash;
+        const tail = (w, c) => '<path d="M400 506C466 524 514 480 513.5 424" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" transform="rotate(' + o.tail + ' 425 508)"/>';
+        const foot = x => '<ellipse cx="' + x + '" cy="554.5" rx="30" ry="17.5" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="7"/>' + heart(x - 1, 562);
+        const whisk = '<g stroke="#93506a" stroke-width="2.9" stroke-linecap="round" fill="none"><path d="M148 391C166 391 182 394 198 399.5"/><path d="M144 412.5C162 409 180 409 198 411"/><path d="M147 437.5C163 431 180 426 198 424"/></g>';
+        const aL = 'rotate(' + o.armL + ' 146 420)', aR = 'translate(602 0) scale(-1 1) rotate(' + o.armR + ' 146 420)';
+
+        let s = '<svg viewBox="20 80 580 540" xmlns="http://www.w3.org/2000/svg"><g transform="translate(301 572) scale(' + sx + ' ' + sy + ') translate(-301 -572)">';
+        s += '<defs><radialGradient id="c' + id + '"><stop offset="0" stop-color="#fd8fb1"/><stop offset=".75" stop-color="#fda9c2"/><stop offset="1" stop-color="#fdb2c8"/></radialGradient>' +
+            '<filter id="b' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>' +
+            '<clipPath id="m' + id + '"><path d="' + MOUTH + '"/></clipPath></defs>';
+        // 白いふち（背景から浮かせる）
+        s += '<g stroke="#fff" stroke-width="22" fill="#fff" stroke-linejoin="round" stroke-linecap="round">' + tail(50, '#fff') +
+            '<path d="' + EAR_L + '"/><path d="' + EAR_R + '"/><ellipse cx="301" cy="375.6" rx="185.2" ry="178.4"/>' +
+            '<ellipse cx="242.5" cy="554.5" rx="30" ry="17.5"/><ellipse cx="359.5" cy="554.5" rx="30" ry="17.5"/>' +
+            '<g transform="' + aL + '"><path d="' + ARMP + '"/><circle cx="103.5" cy="339.5" r="21.5"/></g>' +
+            '<g transform="' + aR + '"><path d="' + ARMP + '"/><circle cx="103.5" cy="339.5" r="21.5"/></g></g>';
+        s += tail(35, LINE) + tail(21.5, SKIN) + foot(242.5) + foot(359.5);
+        s += '<g stroke="' + LINE + '" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="' + SKIN + '"><path d="' + EAR_L + '"/><path d="' + EAR_R + '"/></g>';
+        s += '<g fill="#fda7c2"><path d="M201 197C211 201 219 206 226 213C215 218 205 226 196 236C197 222 199 209 201 197Z"/><path d="M401 197C391 201 383 206 376 213C387 218 397 226 406 236C405 222 403 209 401 197Z"/></g>';
+        s += '<ellipse cx="301" cy="375.6" rx="185.2" ry="178.4" fill="' + SKIN + '" stroke="' + LINE + '" stroke-width="7.2"/>';
+        s += '<path d="M301 381C322 381 336 393 352 402C378 416 396 424 396 443C396 470 350 486 301 486C252 486 206 470 206 443C206 424 224 416 250 402C266 393 280 381 301 381Z" fill="#fff" opacity=".55" filter="url(#b' + id + ')"/>';
+        [190.2, 409].forEach(x => {
+            s += '<ellipse cx="' + x + '" cy="391.7" rx="31.5" ry="20.5" fill="url(#c' + id + ')"/>' +
+                '<path d="M' + (x - 20) + ' 397l6-9M' + (x - 2) + ' 399l7-11M' + (x + 11) + ' 399l8-10" stroke="#f77ba3" stroke-width="2.4" stroke-linecap="round"/>';
+        });
+        s += whisk + '<g transform="translate(602 0) scale(-1 1)">' + whisk + '</g>';
+        s += '<g stroke="' + LINE + '" stroke-width="6.6" stroke-linecap="round" fill="none" transform="translate(0 ' + (-o.brow) + ')"><path d="M211.5 317.5C224 308 238 301 255.5 298"/><path d="M348.7 298C364 301 379 308 391.7 317"/></g>';
+        s += eye(239.7, o) + eye(362, o);
+        s += '<ellipse cx="301.2" cy="392.5" rx="10.6" ry="8" fill="#fdb6cb" stroke="#e8688f" stroke-width="1.8"/><ellipse cx="297.5" cy="389.5" rx="3.4" ry="2.4" fill="#fff" transform="rotate(-20 297 389)"/>';
+        const m = o.mouth;
+        if (m === 'smile' || m === 'wide') {
+            s += '<g' + (m === 'wide' ? ' transform="translate(302 412) scale(1.35 1.5) translate(-302 -412)"' : '') + '><path d="' + MOUTH + '" fill="#c53d62"/>' +
+                '<ellipse cx="302" cy="438" rx="14" ry="12" fill="#fd8fb3" clip-path="url(#m' + id + ')"/>' +
+                '<path d="' + MOUTH + '" fill="none" stroke="' + LINE + '" stroke-width="5.4" stroke-linejoin="round"/></g>';
+        }
+        if (m === 'small') s += '<path d="M290 415Q296 422 301.5 415Q307 422 313 415" fill="none" stroke="' + LINE + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+        if (m === 'o') s += '<ellipse cx="302" cy="424" rx="10" ry="12" fill="#c53d62" stroke="' + LINE + '" stroke-width="5.2"/>';
+        if (m === 'flat') s += '<path d="M290 420L314 420" stroke="' + LINE + '" stroke-width="5" stroke-linecap="round"/>';
+        s += o.bib || '';
+        s += '<g transform="' + aL + '">' + arm('', SKIN) + '</g><g transform="' + aR + '">' + arm(o.heldR, SKIN) + '</g>';
+        return s + (extra || '') + '</g></svg>';
+    }
+
+    // 4匹の個性（アクセサリ）。5匹目以降は繰り返す
+    const BASE = [{ mouth: 'smile', heldR: MIC }, { mouth: 'small' }, { mouth: 'flat', brow: -2 }, { mouth: 'smile' }];
+    const EXTRA = [BOW, CAP, SHADES, ''];
+
+    // レース用のポーズ
+    const POSES = {
+        ready: { armL: -60, armR: -60, squash: .12, eyes: 'open', mouth: 'small', brow: 5 },
+        run1: { armL: -155, armR: -35, eyes: 'open', mouth: 'small', tail: 18 },
+        run2: { armL: -35, armR: -155, eyes: 'open', mouth: 'small', tail: -18 },
+        dash1: { armL: -168, armR: -22, eyes: 'sparkle', mouth: 'wide', brow: 7, tail: 30 },
+        dash2: { armL: -22, armR: -168, eyes: 'sparkle', mouth: 'wide', brow: 7, tail: -30 },
+        fall: { armL: -170, armR: -170, eyes: 'surprise', mouth: 'o', brow: 7, squash: .06 },
+        dizzy: { armL: -70, armR: -70, eyes: 'dizzy', mouth: 'flat', brow: -4 },
+        win: { armL: -165, armR: -165, eyes: 'happy', mouth: 'wide', tail: 16 },
+        lose: { armL: -55, armR: -55, eyes: 'open', mouth: 'o', brow: -9, tail: 24 }
+    };
+    // ボーカル（0番）はマイクを持ったまま。大きく動く場面だけ振り上げる
+    const RAISE = { win: 1, dash1: 1, dash2: 1, fall: 1 };
+
+    const poseCache = {};
+    function poseSvg(i, pose) {
+        const key = i + ':' + pose;
+        if (poseCache[key]) return poseCache[key];
+        const v = i % BASE.length;
+        const o = Object.assign({}, BASE[v], POSES[pose], {
+            skin: SKINS[i % SKINS.length],
+            bib: bib(i + 1, COLORS[i % COLORS.length])
+        });
+        if (v === 0) o.armR = RAISE[pose] ? -150 : 75;
+        poseCache[key] = catSvg(o, EXTRA[v] + (pose === 'lose' ? ANGER : ''));
+        return poseCache[key];
+    }
+
+    /* ============================================================
+       BGM
+       ============================================================ */
 
     let bgmEl = null;
     let bgmBroken = false;
@@ -44,6 +190,31 @@
         return bgmEl;
     }
 
+    // スマホは操作の中で一度鳴らした音源しか再生できない。最初のタップで許可を取る。
+    // iOS は volume を無視するので muted で消す（showdown.js と同じやり方）
+    function primeBgm() {
+        const el = bgm();
+        if (!el || !el.paused) return;
+        let restored = false;
+        const restore = () => { if (restored) return; restored = true; el.muted = false; };
+        const done = () => { try { el.pause(); el.currentTime = 0; } catch (e) { /* 無視 */ } restore(); };
+        el.muted = true;
+        setTimeout(done, 1000);
+        try {
+            const p = el.play();
+            if (p && p.then) p.then(done).catch(restore); else done();
+        } catch (e) { restore(); }
+    }
+    if (typeof document !== 'undefined') {
+        const once = () => {
+            document.removeEventListener('pointerdown', once);
+            document.removeEventListener('keydown', once);
+            primeBgm();
+        };
+        document.addEventListener('pointerdown', once);
+        document.addEventListener('keydown', once);
+    }
+
     function startBgm(on) {
         return new Promise(resolve => {
             const el = on ? bgm() : null;
@@ -56,6 +227,7 @@
                 resolve(el);
             };
             try {
+                el.muted = false;
                 el.currentTime = 0;
                 el.addEventListener('playing', fin);
                 setTimeout(fin, 1200);        // 鳴らなくても先へ進む
@@ -65,226 +237,401 @@
         });
     }
 
-    function stopBgm() {
+    function stopBgm(delay) {
         if (!bgmEl) return;
-        const base = bgmEl.volume;
-        let step = 0;
-        const iv = setInterval(() => {
-            step++;
-            try { bgmEl.volume = Math.max(0, base * (1 - step / 10)); } catch (e) { /* 無視 */ }
-            if (step >= 10) {
-                clearInterval(iv);
-                try { bgmEl.pause(); bgmEl.currentTime = 0; bgmEl.volume = base; } catch (e) { /* 無視 */ }
-            }
-        }, 80);
+        setTimeout(() => {
+            const base = bgmEl.volume;
+            let step = 0;
+            const iv = setInterval(() => {
+                step++;
+                try { bgmEl.volume = Math.max(0, base * (1 - step / 12)); } catch (e) { /* 無視 */ }
+                if (step >= 12) {
+                    clearInterval(iv);
+                    try { bgmEl.pause(); bgmEl.currentTime = 0; bgmEl.volume = base; } catch (e) { /* 無視 */ }
+                }
+            }, 90);
+        }, delay || 0);
     }
 
-    /* ---------- 盤面 ---------- */
+    /* ============================================================
+       レースの組み立て（勝者は決まっている前提）
+       ============================================================ */
 
-    // 盤の状態は host ごとに持つ（進行役と観戦で別インスタンスになるため）
+    const FALL_LINES = ['にゃっ！？', 'こけたにゃ…', '足もつれたにゃ', 'いたいにゃ…'];
+    const DASH_LINES = ['本気出すにゃ！', 'いくにゃーー！', 'ここからにゃ！', '負けないにゃ！'];
+
+    function smoothNoise(amp) {
+        const out = new Array(K);
+        let v = 0;
+        for (let k = 0; k < K; k++) {
+            v += (Math.random() - 0.5) * amp;
+            v *= 0.86;
+            out[k] = v;
+        }
+        return out;
+    }
+
+    function buildRace(n, w) {
+        const rates = [];
+        const events = [];
+        for (let i = 0; i < n; i++) {
+            const base = rand(0.94, 1.06);
+            const noise = smoothNoise(0.14);
+            const row = new Array(K);
+            for (let k = 0; k < K; k++) row[k] = Math.max(0.25, base * (1 + noise[k]));
+            rates.push(row);
+        }
+
+        const busy = (i, t0, t1) => events.some(e => e.i === i && !(t1 < e.t0 - 0.04 || t0 > e.t1 + 0.04));
+        const span = (t0, t1, fn) => {
+            for (let k = Math.floor(t0 * K); k < Math.min(K, Math.ceil(t1 * K)); k++) fn(k, (k / K - t0) / (t1 - t0));
+        };
+        const scale = (i, t0, t1, f) => span(t0, t1, k => { rates[i][k] *= f; });
+
+        // こける: いったん止まって、起き上がってから戻る
+        const addFall = (i, t) => {
+            const t1 = Math.min(0.97, t + 0.12);
+            if (busy(i, t, t1)) return;
+            span(t, t1, (k, u) => {
+                rates[i][k] *= u < 0.55 ? 0.03 : 0.03 + (u - 0.55) / 0.45 * 0.9;
+            });
+            events.push({ i, type: 'fall', t0: t, t1, line: pick(FALL_LINES) });
+        };
+        // 猛ダッシュ: 前後をなだらかにして急加速
+        const addDash = (i, t, len) => {
+            const t1 = Math.min(0.995, t + len);
+            if (busy(i, t, t1)) return;
+            span(t, t1, (k, u) => {
+                const ramp = u < 0.2 ? u / 0.2 : (u > 0.85 ? (1 - u) / 0.15 : 1);
+                rates[i][k] *= 1 + 1.35 * ramp;
+            });
+            events.push({ i, type: 'dash', t0: t, t1, line: pick(DASH_LINES) });
+        };
+
+        const losers = [];
+        for (let i = 0; i < n; i++) if (i !== w) losers.push(i);
+
+        let story = 'solo';
+        if (n > 1) {
+            story = pick(['comeback', 'comeback', 'scare', 'photo']);
+            if (story === 'comeback') {
+                // 序盤もたつく → 終盤の猛ダッシュで差し切る
+                scale(w, 0, 0.6, rand(0.72, 0.84));
+                if (Math.random() < 0.5) addFall(w, rand(0.16, 0.3));
+                addDash(w, rand(0.66, 0.76), rand(0.14, 0.2));
+            } else if (story === 'scare') {
+                // 先頭を走る → こけて抜かれる → 最後に取り返す
+                scale(w, 0, 0.5, rand(1.08, 1.18));
+                addFall(w, rand(0.52, 0.64));
+                addDash(w, rand(0.8, 0.86), rand(0.1, 0.13));
+            } else {
+                // 写真判定: 別のネコが粘り、ゴール前で並ぶ
+                const rival = pick(losers);
+                scale(rival, 0.15, 0.88, rand(1.08, 1.16));
+                addDash(w, rand(0.84, 0.89), rand(0.08, 0.1));
+            }
+            // ほかのネコにも見せ場
+            if (Math.random() < 0.75) addFall(pick(losers), rand(0.22, 0.78));
+            if (Math.random() < 0.6) addDash(pick(losers), rand(0.25, 0.6), rand(0.1, 0.16));
+        }
+
+        // 積み上げて距離に。各ネコの最終位置にそろえる
+        const cum = rates.map(row => {
+            const c = new Array(K + 1);
+            c[0] = 0;
+            for (let k = 0; k < K; k++) c[k + 1] = c[k] + row[k];
+            return c;
+        });
+
+        const finals = new Array(n);
+        finals[w] = 1;
+        const order = losers.slice().sort((a, b) => cum[b][K] - cum[a][K]);
+        let gap = story === 'photo' ? rand(0.006, 0.016) : rand(0.025, 0.07);
+        order.forEach(i => {
+            finals[i] = 1 - gap;
+            gap += rand(0.03, 0.09);
+        });
+
+        const curves = cum.map((c, i) => {
+            const total = c[K];
+            return c.map(v => v / total * finals[i]);
+        });
+
+        return { n, w, story, curves, events, finals };
+    }
+
+    // 盛り上がるか採点する。最後まで勝者が分からないことを重視
+    function judge(race) {
+        const { n, w, curves } = race;
+        if (n === 1) return { ok: true, value: 0 };
+        const leaderAt = k => {
+            let best = 0;
+            for (let i = 1; i < n; i++) if (curves[i][k] > curves[best][k]) best = i;
+            return best;
+        };
+        let changes = 0;
+        let prev = leaderAt(Math.round(K * 0.12));
+        let lateOther = false;
+        for (let k = Math.round(K * 0.12) + 1; k <= K; k++) {
+            const l = leaderAt(k);
+            if (l !== prev) { changes++; prev = l; }
+            if (k >= K * 0.7 && k <= K * 0.97 && l !== w) lateOther = true;
+        }
+        const need = n >= 3 ? 2 : 1;
+        return { ok: changes >= need && lateOther, value: changes + (lateOther ? 5 : 0) };
+    }
+
+    function makeRace(n, w) {
+        let best = null;
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const race = buildRace(n, w);
+            const score = judge(race);
+            if (score.ok) return race;
+            if (!best || score.value > best.value) best = { race, value: score.value };
+        }
+        return best.race;
+    }
+
+    function progressAt(curve, u) {
+        if (u <= 0) return 0;
+        if (u >= 1) return curve[K];
+        const x = u * K;
+        const k = Math.floor(x);
+        return curve[k] + (curve[k + 1] - curve[k]) * (x - k);
+    }
+
+    /* ============================================================
+       描画
+       ============================================================ */
+
     function stateOf(host) {
-        if (!host.__rl) host.__rl = { theta: 0, items: [], hit: -1, spinning: false };
-        return host.__rl;
+        if (!host.__race) host.__race = { items: [], race: null, cats: [], phase: 'idle' };
+        return host.__race;
+    }
+
+    function laneHeight(n) {
+        return n <= 4 ? 84 : n <= 6 ? 66 : 50;
     }
 
     function render(host, items) {
         const st = stateOf(host);
         st.items = items.slice();
-        st.theta = 0;
-        st.hit = -1;
-        st.spinning = false;
+        st.race = null;
+        st.phase = 'idle';
+        st.countLast = null;
+
+        const n = st.items.length;
+        const laneH = laneHeight(n);
+
+        let lanes = '';
+        let cats = '';
+        let bubs = '';
+        st.items.forEach((name, i) => {
+            const color = COLORS[i % COLORS.length];
+            lanes += '<div class="race-lane" style="top:' + (i * laneH) + 'px;height:' + laneH + 'px;--lane:' + color + '">' +
+                '<span class="race-name"><b>' + (i + 1) + '</b>' + esc(name) + '</span>' +
+                '<span class="race-rank"></span></div>';
+            cats += '<div class="race-cat" data-i="' + i + '" style="z-index:' + (10 + i) + '">' +
+                '<div class="race-body"></div><div class="race-stars">★ ✦ ★</div></div>';
+            bubs += '<div class="race-bub"></div>';
+        });
 
         host.innerHTML =
-            '<div class="rl-stage">' +
-            '<svg class="rl-pointer" viewBox="0 0 62 74" aria-hidden="true">' +
-            '<path d="M31 70L6 22A26 26 0 1 1 56 22Z" fill="' + INK + '"/>' +
-            '<circle cx="31" cy="25" r="15" fill="#ffa53a" stroke="#fff" stroke-width="4"/>' +
-            '<path d="M31 33c-4-3-7-5-7-8a3.5 3.5 0 0 1 7-1a3.5 3.5 0 0 1 7 1c0 3-3 5-7 8z" fill="#fff"/>' +
-            '</svg>' +
+            '<div class="race">' +
+            '<div class="race-track" style="height:' + (n * laneH) + 'px">' +
+            '<div class="race-ground">' + lanes +
+            '<div class="race-start"></div><div class="race-finish"></div></div>' +
+            cats + bubs +
+            '</div>' +
             '<div class="rl-count" aria-hidden="true"></div>' +
-            '<canvas class="rl-canvas" width="1040" height="1040"></canvas>' +
             '</div>';
 
-        st.canvas = host.querySelector('.rl-canvas');
-        st.ctx = st.canvas.getContext('2d');
+        st.root = host.querySelector('.race');
+        st.track = host.querySelector('.race-track');
         st.count = host.querySelector('.rl-count');
-        draw(host);
+        st.laneEls = Array.from(host.querySelectorAll('.race-lane'));
+        st.bubEls = Array.from(host.querySelectorAll('.race-bub'));
+        st.cats = Array.from(host.querySelectorAll('.race-cat')).map((el, i) => ({
+            el, body: el.querySelector('.race-body'), i, pose: '', bubUntil: 0, seen: {}
+        }));
+        st.cats.forEach(c => setPose(c, 'ready'));
 
-        // 書体が後から来ると字が崩れるので、読み込み後に描き直す
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(() => draw(host)).catch(() => { /* 無視 */ });
-        }
-        return st.canvas;
+        // モーダルが開ききるまで幅が 0 なので、測れるようになってから並べる
+        let tries = 0;
+        const settle = () => {
+            if (st.track.getBoundingClientRect().width > 0) { layout(host, 0, performance.now()); return; }
+            if (++tries < 120) requestAnimationFrame(settle);
+        };
+        requestAnimationFrame(settle);
+        return st.track;
     }
 
-    // 盤からはみ出さない字数に詰める
-    function fit(ctx, text, max) {
-        if (ctx.measureText(text).width <= max) return text;
-        let s = text;
-        while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
-        return s + '…';
+    function setPose(c, pose) {
+        if (c.pose === pose) return;
+        c.pose = pose;
+        c.body.innerHTML = poseSvg(c.i, pose);
     }
 
-    function draw(host) {
-        const st = stateOf(host);
-        if (!st.ctx) return;
-        const ctx = st.ctx;
-        const S = st.canvas.width;
-        const R = S / 2;
-        const rad = R - 40;
+    function geometry(st) {
         const n = st.items.length;
-        const now = performance.now();
+        const rect = st.track.getBoundingClientRect();
+        const W = rect.width;
+        const laneH = laneHeight(n);
+        const catW = Math.min(laneH * 1.18, 98);
+        const catH = catW * 540 / 580;
+        const nameW = Math.min(118, Math.max(70, W * 0.22));
+        const startX = nameW + 8 + catW * 0.42;
+        const finishX = W - 30;
+        return { W, laneH, catW, catH, nameW, startX, finishX };
+    }
 
-        ctx.clearRect(0, 0, S, S);
+    function eventAt(race, i, u) {
+        if (!race) return null;
+        for (const e of race.events) if (e.i === i && u >= e.t0 && u <= e.t1) return e;
+        return null;
+    }
 
-        // 外枠
-        ctx.beginPath(); ctx.arc(R, R, R - 6, 0, TAU);
-        ctx.fillStyle = INK; ctx.fill();
+    function layout(host, el, now) {
+        const st = stateOf(host);
+        if (!st.track) return;
+        const g = geometry(st);
+        const race = st.race;
+        const u = clamp((el - GO_MS) / (FINISH_MS - GO_MS), 0, 1);
 
-        if (!n) {
-            ctx.beginPath(); ctx.arc(R, R, rad, 0, TAU);
-            ctx.fillStyle = '#e6ddd0'; ctx.fill();
-        }
+        const finish = st.track.querySelector('.race-finish');
+        const start = st.track.querySelector('.race-start');
+        if (finish) finish.style.left = (g.finishX - 7) + 'px';
+        if (start) start.style.left = (g.startX) + 'px';
+        st.laneEls.forEach(l => { l.style.setProperty('--nameW', g.nameW + 'px'); });
 
-        const seg = TAU / (n || 1);
-        for (let i = 0; i < n; i++) {
-            const a0 = st.theta + i * seg - Math.PI / 2;
-            const a1 = a0 + seg;
-            const isHit = (i === st.hit);
+        st.cats.forEach(c => {
+            const i = c.i;
+            c.el.style.width = g.catW + 'px';
+            c.el.style.height = g.catH + 'px';
 
-            ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, rad, a0, a1); ctx.closePath();
-            let ci = i % COLORS.length;
-            // 最後と最初が同じ色で隣り合うのを避ける
-            if (i === n - 1 && ci === 0 && n > 1) ci = 2;
-            ctx.fillStyle = isHit ? HIT : COLORS[ci];
-            ctx.fill();
-            ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+            const p = race ? progressAt(race.curves[i], u) : 0;
+            let x = g.startX + p * (g.finishX - g.startX);
+            const base = (i + 1) * g.laneH - 6;
+            let y = base;
+            let rot = 0;
+            let pose = 'ready';
+            const ev = st.phase === 'running' ? eventAt(race, i, u) : null;
 
-            ctx.save();
-            ctx.translate(R, R); ctx.rotate(a0 + seg / 2);
-            const fs = Math.max(13, Math.min(54, Math.floor(rad * seg * 0.52)));
-            ctx.font = '700 ' + fs + 'px "Dela Gothic One","Zen Kaku Gothic New",system-ui,sans-serif';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.lineJoin = 'round';
-            ctx.lineWidth = Math.max(3, fs * 0.16);
-            ctx.strokeStyle = INK;
-            const label = fit(ctx, String(st.items[i]), rad - 110);
-            if (!isHit) ctx.strokeText(label, rad - 22, 0);
-            ctx.fillStyle = isHit ? INK : '#fff';
-            ctx.fillText(label, rad - 22, 0);
-            ctx.restore();
-        }
+            c.el.classList.toggle('is-dash', !!(ev && ev.type === 'dash'));
+            c.el.classList.toggle('is-fall', !!(ev && ev.type === 'fall'));
 
-        // 電飾
-        const bulbs = 24;
-        for (let k = 0; k < bulbs; k++) {
-            const a = k / bulbs * TAU;
-            const on = st.spinning ? ((k + Math.floor(now / 110)) % 2 === 0) : (k % 2 === 0);
-            ctx.beginPath();
-            ctx.arc(R + Math.cos(a) * (R - 23), R + Math.sin(a) * (R - 23), 9, 0, TAU);
-            ctx.fillStyle = on ? HIT : '#7a6f68';
-            ctx.fill();
-        }
+            if (st.phase === 'idle' || (st.phase === 'running' && el < GO_MS)) {
+                pose = 'ready';
+                if (st.phase === 'running') x += Math.sin(now / 35 + i * 2) * 1.6;
+            } else if (st.phase === 'running') {
+                if (ev && ev.type === 'fall') {
+                    const r = (u - ev.t0) / (ev.t1 - ev.t0);
+                    rot = r < 0.25 ? ease(r / 0.25) * 82 : r < 0.6 ? 82 : 82 * (1 - ease((r - 0.6) / 0.4));
+                    pose = r < 0.5 ? 'fall' : 'dizzy';
+                } else if (ev && ev.type === 'dash') {
+                    const ph = Math.floor(p * 66) % 2;
+                    pose = ph ? 'dash1' : 'dash2';
+                    rot = 12;
+                    y -= Math.abs(Math.sin(p * 66 * Math.PI / 2)) * g.catH * 0.1;
+                } else {
+                    const strides = p * 44;
+                    pose = Math.floor(strides) % 2 ? 'run1' : 'run2';
+                    rot = 5;
+                    y -= Math.abs(Math.sin(strides * Math.PI)) * g.catH * 0.13;
+                }
 
-        // ハブ（肉球）
-        ctx.beginPath(); ctx.arc(R, R, 70, 0, TAU);
-        ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke();
-        ctx.fillStyle = '#ff8fb3';
-        ctx.beginPath(); ctx.ellipse(R, R + 12, 22, 17, 0, 0, TAU); ctx.fill();
-        [[-24, -12, 9], [-8, -26, 10], [10, -26, 10], [25, -12, 9]].forEach(p => {
-            ctx.beginPath(); ctx.arc(R + p[0], R + p[1], p[2], 0, TAU); ctx.fill();
+                // 見せ場の吹き出し（始まった瞬間に一度だけ）
+                if (ev && !c.seen[ev.t0]) {
+                    c.seen[ev.t0] = true;
+                    showBubble(st, i, ev.line, now);
+                }
+            } else if (st.phase === 'done') {
+                pose = (i === race.w) ? 'win' : 'lose';
+            }
+
+            setPose(c, pose);
+            c.el.style.transform = 'translate(' + (x - g.catW / 2) + 'px,' + (y - g.catH * 0.91) + 'px) rotate(' + rot + 'deg)';
+
+            const b = st.bubEls[i];
+            if (b) {
+                if (now < c.bubUntil) {
+                    b.classList.add('on');
+                    b.style.left = clamp(x, 60, g.W - 60) + 'px';
+                    b.style.top = (y - g.catH * 0.92) + 'px';
+                } else {
+                    b.classList.remove('on');
+                }
+            }
         });
+    }
+
+    function showBubble(st, i, text, now) {
+        const b = st.bubEls[i];
+        const c = st.cats[i];
+        if (!b || !c) return;
+        b.textContent = text;
+        b.classList.remove('on');
+        void b.offsetWidth;
+        c.bubUntil = now + 1100;
     }
 
     /* ---------- カウントダウン ---------- */
 
-    function countText(elapsed) {
-        if (elapsed < 280) return '3';
-        if (elapsed < 560) return '2';
-        if (elapsed < HEY_MS) return '1';
-        if (elapsed < HEY_MS + 1100) return 'HEY!';
+    function countText(el) {
+        if (el < 280) return '3';
+        if (el < 560) return '2';
+        if (el < GO_MS) return '1';
+        if (el < GO_MS + 900) return 'GO!';
         return '';
     }
 
-    function showCount(host, text) {
-        const st = stateOf(host);
+    function showCount(st, text) {
         if (!st.count || st.countLast === text) return;
         st.countLast = text;
         st.count.className = 'rl-count';
         st.count.textContent = text;
-        void st.count.offsetWidth;          // アニメーションを巻き戻す
+        void st.count.offsetWidth;
         if (text) st.count.classList.add('show');
     }
 
-    /* ---------- 回転 ---------- */
+    /* ============================================================
+       走らせる
+       ============================================================ */
 
-    /**
-     * winnerIndex が針の下で止まるように回す。
-     * 当選者は呼び出し側で先に決めておく（演出で結果を作らない）。
-     */
     function spin(host, items, winnerIndex, opts) {
         const options = opts || {};
         const st = stateOf(host);
-        if (!st.ctx) render(host, items);
+        if (!st.track) render(host, items);
 
         const n = st.items.length;
         if (!n) return Promise.resolve();
 
-        const seg = TAU / n;
-        // セグメント内で少しばらけさせる（毎回きっちり中央だと機械的に見える）。
-        // 振り幅は半マス未満に抑える。はみ出すと止まる位置がずれる
-        const jitter = (Math.random() - 0.5) * seg * 0.5;
-        const target = -((winnerIndex + 0.5) * seg) + jitter;
-        const cur = ((st.theta % TAU) + TAU) % TAU;
-        const delta = (((target - cur) % TAU) + TAU) % TAU + TAU * (MIN_TURNS + Math.floor(Math.random() * 3));
-        const start = st.theta;
-
-        // 寸止め。ひとつ手前のマスで止まりかけてから、最後にもう1マス送る。
-        // そのまま減速すると後半で答えが見えてしまうので、決着を最後に寄せる。
-        // 送る量は「1マス」か、たまに「2マス」。まれに寸止めなしで素直に止める。
-        // ただしマス数を超えて送ると一周して同じマスに戻り、寸止めにならない
-        const r = Math.random();
-        const maxTease = Math.min(2, n - 1);
-        const tease = Math.min(r < 0.12 ? 0 : (r < 0.85 ? 1 : 2), maxTease);
-        const creep = seg * tease;          // 最後に送る角度
-        const creepMs = tease ? Math.min(1900, 900 + 500 * tease) : 0;
-
-        const reduce = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        st.spinning = true;
+        st.race = makeRace(n, winnerIndex);
+        st.phase = 'running';
+        st.root.classList.remove('is-done');
+        st.laneEls.forEach(l => l.classList.remove('is-win'));
+        st.cats.forEach(c => { c.seen = {}; c.bubUntil = 0; });
+        st.countLast = null;
         host.classList.add('is-spinning');
 
+        // 音の有無は呼び出し側の指定に従う（観戦で音を切っている人には鳴らさない）
+        const soundOn = options.sound !== undefined ? !!options.sound : !!options.sfx;
+
+        const reduce = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         const finish = () => {
-            st.theta = start + delta;
-            st.spinning = false;
+            st.phase = 'done';
             host.classList.remove('is-spinning');
             host.classList.add('is-settled');
-            showCount(host, '');
-            draw(host);
-            stopBgm();
+            showCount(st, '');
+            layout(host, FINISH_MS, performance.now());
+            showResult(st);
+            stopBgm(1400);
         };
 
         if (reduce) { finish(); return Promise.resolve(); }
 
-        st.countLast = null;
-        showCount(host, '');
-
-        // 時刻 → 角度。寸止めまでで (delta - creep) を使い切り、
-        // 残りの creep を最後にゆっくり送る。終点は必ず start + delta
-        const teaseEnd = SPIN_MS - creepMs;
-        function angleAt(el) {
-            if (el <= HEY_MS) return start;
-            if (el < teaseEnd) {
-                const t = (el - HEY_MS) / (teaseEnd - HEY_MS);
-                return start + (delta - creep) * (1 - Math.pow(1 - t, 3));
-            }
-            if (!creepMs) return start + delta;
-            const t = Math.min(1, (el - teaseEnd) / creepMs);
-            return start + (delta - creep) + creep * (1 - Math.pow(1 - t, 2));
-        }
-
-        return startBgm(options.sound !== false).then(audio => new Promise(resolve => {
+        return startBgm(soundOn).then(audio => new Promise(resolve => {
             const t0 = performance.now();
             let settled = false;
             const done = () => {
@@ -294,37 +641,56 @@
                 finish();
                 resolve();
             };
-
-            // タブが裏に回ると requestAnimationFrame が止まる。
-            // そのままだと回転が終わらず「結果を確定する」が押せないので、
-            // 時間だけは必ず進める保険をかけておく
-            const guard = setTimeout(done, SPIN_MS + 800);
+            // タブが裏に回ると requestAnimationFrame が止まる。時間だけは必ず進める
+            const guard = setTimeout(done, FINISH_MS + 800);
 
             function step(now) {
                 if (settled) return;
-                // 音が鳴っていれば音の時刻に従う（端末差で演出がずれないように）
                 const el = (audio && !audio.paused && !audio.ended && audio.currentTime > 0.02)
                     ? audio.currentTime * 1000
                     : now - t0;
-
-                showCount(host, countText(el));
-
-                st.theta = angleAt(el);
-                draw(host);
-
-                if (el < SPIN_MS) requestAnimationFrame(step);
+                showCount(st, countText(el));
+                layout(host, el, now);
+                if (el < FINISH_MS) requestAnimationFrame(step);
                 else done();
             }
             requestAnimationFrame(step);
         }));
     }
 
-    /* ---------- 当選セグメントの強調 ---------- */
+    // ゴール後: 着順を出す
+    function showResult(st) {
+        const race = st.race;
+        if (!race) return;
+        st.root.classList.add('is-done');
+        const order = race.finals.map((f, i) => ({ f, i })).sort((a, b) => b.f - a.f);
+        order.forEach((o, rank) => {
+            const lane = st.laneEls[o.i];
+            if (!lane) return;
+            lane.querySelector('.race-rank').textContent = (rank + 1) + '着';
+            lane.classList.toggle('is-win', rank === 0);
+        });
+        const winCat = st.cats[race.w];
+        if (winCat) {
+            winCat.el.classList.add('is-win');
+            showBubble(st, race.w, 'やったにゃ！', performance.now());
+            layout(stateHost(st), FINISH_MS, performance.now());
+            setTimeout(() => { winCat.bubUntil = 0; layout(stateHost(st), FINISH_MS, performance.now()); }, 1600);
+        }
+    }
+
+    function stateHost(st) {
+        return st.root ? st.root.parentNode : null;
+    }
 
     function highlight(host, items, winnerIndex) {
         const st = stateOf(host);
-        st.hit = winnerIndex;
-        draw(host);
+        if (!st.race) {
+            // レースを経ずに呼ばれたときも 1着だけは示す
+            st.race = { w: winnerIndex, finals: st.items.map((_, i) => (i === winnerIndex ? 1 : 0.5)), events: [], curves: st.items.map(() => new Array(K + 1).fill(0)) };
+            st.phase = 'done';
+            showResult(st);
+        }
     }
 
     global.Roulette = {
@@ -332,6 +698,6 @@
         spin,
         highlight,
         SEG_COLORS: COLORS,
-        SPIN_MS
+        FINISH_MS
     };
 })(window);

@@ -472,9 +472,9 @@
             const winnerIndex = Math.floor(Math.random() * items.length);
             rouletteCtx = { teamId: team.id, teamName: team.name, slot: slot, items: items, winnerIndex: winnerIndex, done: false };
             window.Roulette.render(stage, items);
-            note.textContent = items.length + ' 名からランダムに1名を獲得します';
+            note.textContent = items.length + ' 匹のネコが走ります。1着の選手を獲得';
             spinBtn.disabled = false;
-            spinBtn.textContent = '回す！';
+            spinBtn.textContent = 'スタート！';
             applyBtn.disabled = true;
         }
 
@@ -494,7 +494,7 @@
         if (sfx) sfx.unlock();
         publishRoulette(rouletteCtx);
         spinBtn.disabled = true;
-        spinBtn.textContent = '回転中…';
+        spinBtn.textContent = 'レース中…';
         note.textContent = '';
 
         window.Roulette.spin(stage, rouletteCtx.items, rouletteCtx.winnerIndex, { sfx: sfx })
