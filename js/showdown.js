@@ -697,6 +697,46 @@
         el.firstChild.textContent = t;
     }
 
+    // 同じ役どうしでも勝因が分かるよう、役の強さ（何のペアか等）を添える
+    function strongName(result) {
+        const c = result.category;
+        const r = result.tiebreak && result.tiebreak[0];
+        if (!r || [0, 1, 2, 3, 6, 7].indexOf(c) === -1) return result.name;
+        return rankLabel(r) + 'の' + result.name;
+    }
+
+    // 役を作っているカードに印を付ける（持ち上げて光らせ、残りは少し沈める）
+    function markMade(row, cards, category) {
+        const els = row.querySelectorAll('.sd-cards .pcard');
+        const made = new Set();
+        if (category >= 4 && category !== 6 && category !== 7) {
+            cards.forEach((c, i) => made.add(i));
+        } else if (category === 0) {
+            let top = 0;
+            cards.forEach((c, i) => { if (c.rank > cards[top].rank) top = i; });
+            if (cards.length) made.add(top);
+        } else {
+            const count = {};
+            cards.forEach(c => { count[c.rank] = (count[c.rank] || 0) + 1; });
+            cards.forEach((c, i) => { if (count[c.rank] >= 2) made.add(i); });
+        }
+        for (let i = 0; i < cards.length && i < els.length; i++) {
+            els[i].classList.toggle('is-made', made.has(i));
+            els[i].classList.toggle('is-kicker', !made.has(i));
+        }
+    }
+
+    // 結果の説明: 1行目に誰が獲得したか、2行目にひとこと（大きめ）
+    function setNote(note, main, sub) {
+        note.textContent = main;
+        if (sub) {
+            const s = document.createElement('span');
+            s.className = 'note-sub';
+            s.textContent = sub;
+            note.appendChild(s);
+        }
+    }
+
     function flavorFor(result) {
         return (HAND_FLAVOR[result.category] || '').replace(/^[^p{L}p{N}]+/u, '');
     }
@@ -1131,7 +1171,7 @@
             bits.push({
                 ribbon,
                 x: Math.random() * canvas.width,
-                y: -20 - Math.random() * canvas.height * 0.6,
+                y: -20 + (Math.random() * 1.1 - 0.6) * canvas.height,
                 w: 5 + Math.random() * 6,
                 h: 8 + Math.random() * 8,
                 vy: 1.6 + Math.random() * 2.6,
@@ -1190,7 +1230,8 @@
             const row = rows[i];
             row.classList.toggle('is-leading', leaderIds.indexOf(hand.team.id) !== -1);
             const partial = evaluatePartial(hand.cards.slice(0, shown));
-            setHand(row.querySelector('.sd-hand'), partial.name);
+            setHand(row.querySelector('.sd-hand'), strongName(partial));
+            markMade(row, hand.cards.slice(0, shown), partial.category);
         });
     }
 
@@ -1292,7 +1333,8 @@
             const beforeCat = evaluatePartial(hand.cards.slice(0, 4)).category;
             slot.outerHTML = cardHtml(hand.cards[4]);
             row.classList.remove('is-opening');
-            setHand(row.querySelector('.sd-hand'), hand.result.name);
+            setHand(row.querySelector('.sd-hand'), strongName(hand.result));
+            markMade(row, hand.cards, hand.result.category);
             if (hand.result.category > beforeCat) {
                 improved = true;
                 row.classList.add('is-hit');
@@ -1330,8 +1372,7 @@
             }
 
             const provFlavor = flavorFor(provHand.result);
-            note.textContent = packet.provisional.name + ' が交渉権を獲得！' +
-                (provFlavor ? '　' + provFlavor : '');
+            setNote(note, packet.provisional.name + ' が交渉権を獲得！', provFlavor);
             confetti(stage, 2400);
             await wait(2600);
 
@@ -1340,7 +1381,10 @@
             banner.textContent = 'ちょっとまったー！！';
             note.textContent = '';
             if (sound) sfx.objection();
-            rows.forEach(r => { r.classList.remove('is-winner'); r.classList.remove('is-out'); });
+            rows.forEach((r, i) => {
+                r.classList.remove('is-out');
+                if (i === provIndex) { r.classList.remove('is-winner'); r.classList.add('is-provisional'); }
+            });
             await wait(1500);
 
             const winIndex = packet.hands.findIndex(h => h.team.id === packet.winner.id);
@@ -1382,13 +1426,18 @@
                 if (i === winIndex) r.classList.add('is-winner');
                 else r.classList.add('is-out');
             });
+            // 元の勝者には「無効」のハンコ
+            if (rows[provIndex] && provIndex !== winIndex) {
+                rows[provIndex].classList.remove('is-provisional');
+                rows[provIndex].classList.add('is-voided');
+            }
             stage.classList.remove('is-objection');
             stage.classList.add('is-flash');
             setTimeout(() => stage.classList.remove('is-flash'), 500);
 
             banner.className = 'showdown-banner is-comeback';
             banner.textContent = winHand.finisher.label + '  ' + packet.winner.name;
-            note.textContent = packet.winner.name + ' が交渉権を獲得！　' + winHand.finisher.tagline;
+            setNote(note, packet.winner.name + ' が交渉権を獲得！', winHand.finisher.tagline);
             if (sound) sfx.comeback();
             confetti(stage, 3200);
             return;
@@ -1420,8 +1469,7 @@
         confetti(stage, 2800);
 
         const flavor = flavorFor(winnerHand.result);
-        note.textContent = packet.winner.name + ' が交渉権を獲得！' +
-            (flavor ? '　' + flavor : '');
+        setNote(note, packet.winner.name + ' が交渉権を獲得！', flavor);
     }
 
     global.Showdown = {

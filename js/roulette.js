@@ -585,7 +585,7 @@
         const laneH = laneHeight(n);
         // スマホでは走る距離を確保するため、ネコを小さめにする
         const narrow = W < 480;
-        const catW = narrow ? Math.min(laneH * 0.78, W * 0.17) : Math.min(laneH * 1.18, 122);
+        const catW = narrow ? Math.min(laneH * 0.8, W * 0.2) : Math.min(laneH * 1.18, 122);
         const catH = catW * 540 / 580;
         const nameW = narrow ? 34 : Math.min(210, Math.max(110, W * 0.19));
         const startX = nameW + (narrow ? 2 : 14) + catW * 0.42;
@@ -611,6 +611,7 @@
         if (finish) finish.style.left = (g.finishX - 7) + 'px';
         if (start) start.style.left = (g.startX) + 'px';
         if (st.goal) st.goal.style.left = (g.finishX + 2) + 'px';
+        st.track.style.setProperty('--startX', g.startX + 'px');
         st.track.style.fontSize = Math.round(g.catW * 0.38) + 'px';
         st.laneEls.forEach(l => { l.style.setProperty('--nameW', g.nameW + 'px'); });
 
@@ -668,7 +669,9 @@
             } else if (st.phase === 'done') {
                 pose = (i === race.w) ? 'win' : 'lose';
                 const rk = race.rank ? race.rank[i] : 0;
-                x = rk === 0 ? g.finishX - g.catW * 0.25 : g.finishX - g.catW * (0.85 + rk * 0.62);
+                // 最下位でもスタート側の札に重ならないよう、間隔を走路の長さに合わせる
+                const step = Math.min(g.catW * 0.62, (g.finishX - g.catW * 0.85 - (g.startX + g.catW * 0.7)) / Math.max(1, st.items.length - 1));
+                x = rk === 0 ? g.finishX - g.catW * 0.25 : g.finishX - g.catW * 0.85 - (rk - 1) * step;
             }
 
             setPose(c, pose);
