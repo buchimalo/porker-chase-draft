@@ -1,19 +1,27 @@
 // js/roulette.js — ルーレット抽選の盤面と回転演出
-// ポーカー抽選（showdown.js）とは別枠。指名で「ルーレット」を選んだチームが
+//
+// ポーカー抽選（showdown.js）とは別枠。指名で「ルーレット枠」を選んだチームが
 // 盤を回して、止まったところの選手をそのまま獲得する。
+//
+// 盤は canvas で描く。BGM の決めの位置（16.9秒）で必ず止まるので、
+// 音を切っている端末でも同じ時間で終わる＝観戦側と進行役がずれない。
 (function (global) {
     'use strict';
 
-    // 盤の出目。隣り合う色相が離れるように並べる。
-    // 先頭2つはロゴの黄と水色。ラベルは濃い文字なので、いずれも明るい色にする。
-    const SEG_COLORS = [
-        '#f8d000', '#88c8e8', '#ff8fa3', '#3ddc97', '#c08cff',
-        '#ff9f6e', '#7ee0ff', '#e5c368', '#ff7fb0', '#63b3ff'
-    ];
+    /* ---------- 見た目 ---------- */
 
-    const SPIN_MS = 6200;      // 回転時間
-    const MIN_TURNS = 6;       // 最低何周させるか
-    const MAX_TICKS = 240;     // カチカチ音の上限（保険）
+    const COLORS = ['#ffa53a', '#6fa4ec', '#ff8fb3', '#cfae3e', '#8d9197'];
+    const INK = '#2d2a2e';
+    const HIT = '#fff3a8';
+
+    /* ---------- 時間 ---------- */
+
+    const BGM_SRC = 'sounds/roulette-bgm.mp3';
+    const SPIN_MS = 16900;   // BGM の決めの位置。ここで必ず止める
+    const HEY_MS = 840;      // 「3・2・1・HEY!」が終わって回り出すまで
+    const MIN_TURNS = 6;
+
+    const TAU = Math.PI * 2;
 
     function esc(str) {
         return String(str).replace(/[&<>"']/g, c => ({
@@ -21,134 +29,270 @@
         })[c]);
     }
 
-    function segColor(i) {
-        return SEG_COLORS[i % SEG_COLORS.length];
+    /* ---------- BGM ---------- */
+
+    let bgmEl = null;
+    let bgmBroken = false;
+
+    function bgm() {
+        if (bgmEl || bgmBroken) return bgmEl;
+        if (typeof global.Audio === 'undefined') return null;
+        bgmEl = new global.Audio(BGM_SRC);
+        bgmEl.preload = 'auto';
+        bgmEl.addEventListener('error', () => { bgmBroken = true; });
+        try { bgmEl.load(); } catch (e) { /* 無視 */ }
+        return bgmEl;
     }
 
-    // 名前が長いと盤からはみ出るので詰める
-    function shortLabel(name) {
-        const s = String(name);
-        return s.length > 9 ? s.slice(0, 8) + '…' : s;
+    function startBgm(on) {
+        return new Promise(resolve => {
+            const el = on ? bgm() : null;
+            if (!el) { resolve(null); return; }
+            let done = false;
+            const fin = () => {
+                if (done) return;
+                done = true;
+                el.removeEventListener('playing', fin);
+                resolve(el);
+            };
+            try {
+                el.currentTime = 0;
+                el.addEventListener('playing', fin);
+                setTimeout(fin, 1200);        // 鳴らなくても先へ進む
+                const p = el.play();
+                if (p && p.catch) p.catch(fin);
+            } catch (e) { fin(); }
+        });
     }
 
-    /* ---------- 盤面の描画 ---------- */
+    function stopBgm() {
+        if (!bgmEl) return;
+        const base = bgmEl.volume;
+        let step = 0;
+        const iv = setInterval(() => {
+            step++;
+            try { bgmEl.volume = Math.max(0, base * (1 - step / 10)); } catch (e) { /* 無視 */ }
+            if (step >= 10) {
+                clearInterval(iv);
+                try { bgmEl.pause(); bgmEl.currentTime = 0; bgmEl.volume = base; } catch (e) { /* 無視 */ }
+            }
+        }, 80);
+    }
 
-    /**
-     * ルーレット盤を host に描画する。
-     * @returns {HTMLElement} 回転させるホイール要素
-     */
+    /* ---------- 盤面 ---------- */
+
+    // 盤の状態は host ごとに持つ（進行役と観戦で別インスタンスになるため）
+    function stateOf(host) {
+        if (!host.__rl) host.__rl = { theta: 0, items: [], hit: -1, spinning: false };
+        return host.__rl;
+    }
+
     function render(host, items) {
-        const n = items.length;
-        const seg = 360 / n;
-
-        const stops = items.map((_, i) =>
-            segColor(i) + ' ' + (i * seg).toFixed(4) + 'deg ' + ((i + 1) * seg).toFixed(4) + 'deg'
-        ).join(', ');
-
-        // conic-gradient も spoke も「12時＝0度・時計回り」で揃える
-        const spokes = items.map(function (name, i) {
-            const spokeAngle = (i + 0.5) * seg - 90;
-            // 盤の左半分は文字が上下逆さになるので、ラベルだけ反転させる
-            const norm = ((spokeAngle % 360) + 360) % 360;
-            const flip = norm > 90 && norm < 270;
-            return '<div class="rl-spoke" style="transform:rotate(' + spokeAngle.toFixed(4) + 'deg)">' +
-                '<span class="rl-label' + (flip ? ' is-flip' : '') + '">' + esc(shortLabel(name)) + '</span>' +
-                '</div>';
-        }).join('');
+        const st = stateOf(host);
+        st.items = items.slice();
+        st.theta = 0;
+        st.hit = -1;
+        st.spinning = false;
 
         host.innerHTML =
             '<div class="rl-stage">' +
-            '<div class="rl-pointer"></div>' +
-            '<div class="rl-wheel">' +
-            '<div class="rl-face" style="background:conic-gradient(' + stops + ')"></div>' +
-            spokes +
-            '</div>' +
-            '<div class="rl-hub"><span>SPIN</span></div>' +
+            '<svg class="rl-pointer" viewBox="0 0 62 74" aria-hidden="true">' +
+            '<path d="M31 70L6 22A26 26 0 1 1 56 22Z" fill="' + INK + '"/>' +
+            '<circle cx="31" cy="25" r="15" fill="#ffa53a" stroke="#fff" stroke-width="4"/>' +
+            '<path d="M31 33c-4-3-7-5-7-8a3.5 3.5 0 0 1 7-1a3.5 3.5 0 0 1 7 1c0 3-3 5-7 8z" fill="#fff"/>' +
+            '</svg>' +
+            '<div class="rl-count" aria-hidden="true"></div>' +
+            '<canvas class="rl-canvas" width="1040" height="1040"></canvas>' +
             '</div>';
 
-        const wheel = host.querySelector('.rl-wheel');
-        wheel.dataset.rotation = '0';
-        return wheel;
+        st.canvas = host.querySelector('.rl-canvas');
+        st.ctx = st.canvas.getContext('2d');
+        st.count = host.querySelector('.rl-count');
+        draw(host);
+
+        // 書体が後から来ると字が崩れるので、読み込み後に描き直す
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => draw(host)).catch(() => { /* 無視 */ });
+        }
+        return st.canvas;
+    }
+
+    // 盤からはみ出さない字数に詰める
+    function fit(ctx, text, max) {
+        if (ctx.measureText(text).width <= max) return text;
+        let s = text;
+        while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
+        return s + '…';
+    }
+
+    function draw(host) {
+        const st = stateOf(host);
+        if (!st.ctx) return;
+        const ctx = st.ctx;
+        const S = st.canvas.width;
+        const R = S / 2;
+        const rad = R - 40;
+        const n = st.items.length;
+        const now = performance.now();
+
+        ctx.clearRect(0, 0, S, S);
+
+        // 外枠
+        ctx.beginPath(); ctx.arc(R, R, R - 6, 0, TAU);
+        ctx.fillStyle = INK; ctx.fill();
+
+        if (!n) {
+            ctx.beginPath(); ctx.arc(R, R, rad, 0, TAU);
+            ctx.fillStyle = '#e6ddd0'; ctx.fill();
+        }
+
+        const seg = TAU / (n || 1);
+        for (let i = 0; i < n; i++) {
+            const a0 = st.theta + i * seg - Math.PI / 2;
+            const a1 = a0 + seg;
+            const isHit = (i === st.hit);
+
+            ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, rad, a0, a1); ctx.closePath();
+            let ci = i % COLORS.length;
+            // 最後と最初が同じ色で隣り合うのを避ける
+            if (i === n - 1 && ci === 0 && n > 1) ci = 2;
+            ctx.fillStyle = isHit ? HIT : COLORS[ci];
+            ctx.fill();
+            ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+
+            ctx.save();
+            ctx.translate(R, R); ctx.rotate(a0 + seg / 2);
+            const fs = Math.max(13, Math.min(54, Math.floor(rad * seg * 0.52)));
+            ctx.font = '700 ' + fs + 'px "Dela Gothic One","Zen Kaku Gothic New",system-ui,sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = Math.max(3, fs * 0.16);
+            ctx.strokeStyle = INK;
+            const label = fit(ctx, String(st.items[i]), rad - 110);
+            if (!isHit) ctx.strokeText(label, rad - 22, 0);
+            ctx.fillStyle = isHit ? INK : '#fff';
+            ctx.fillText(label, rad - 22, 0);
+            ctx.restore();
+        }
+
+        // 電飾
+        const bulbs = 24;
+        for (let k = 0; k < bulbs; k++) {
+            const a = k / bulbs * TAU;
+            const on = st.spinning ? ((k + Math.floor(now / 110)) % 2 === 0) : (k % 2 === 0);
+            ctx.beginPath();
+            ctx.arc(R + Math.cos(a) * (R - 23), R + Math.sin(a) * (R - 23), 9, 0, TAU);
+            ctx.fillStyle = on ? HIT : '#7a6f68';
+            ctx.fill();
+        }
+
+        // ハブ（肉球）
+        ctx.beginPath(); ctx.arc(R, R, 70, 0, TAU);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.fillStyle = '#ff8fb3';
+        ctx.beginPath(); ctx.ellipse(R, R + 12, 22, 17, 0, 0, TAU); ctx.fill();
+        [[-24, -12, 9], [-8, -26, 10], [10, -26, 10], [25, -12, 9]].forEach(p => {
+            ctx.beginPath(); ctx.arc(R + p[0], R + p[1], p[2], 0, TAU); ctx.fill();
+        });
+    }
+
+    /* ---------- カウントダウン ---------- */
+
+    function countText(elapsed) {
+        if (elapsed < 280) return '3';
+        if (elapsed < 560) return '2';
+        if (elapsed < HEY_MS) return '1';
+        if (elapsed < HEY_MS + 1100) return 'HEY!';
+        return '';
+    }
+
+    function showCount(host, text) {
+        const st = stateOf(host);
+        if (!st.count || st.countLast === text) return;
+        st.countLast = text;
+        st.count.className = 'rl-count';
+        st.count.textContent = text;
+        void st.count.offsetWidth;          // アニメーションを巻き戻す
+        if (text) st.count.classList.add('show');
     }
 
     /* ---------- 回転 ---------- */
 
-    // easeOutCubic の逆関数。進捗 p になる時刻の割合を返す
-    function timeFor(p) {
-        return 1 - Math.pow(1 - Math.min(Math.max(p, 0), 1), 1 / 3);
-    }
-
     /**
      * winnerIndex が針の下で止まるように回す。
      * 当選者は呼び出し側で先に決めておく（演出で結果を作らない）。
-     * @returns {Promise<void>}
      */
     function spin(host, items, winnerIndex, opts) {
         const options = opts || {};
-        const sfx = options.sfx;
-        const wheel = host.querySelector('.rl-wheel');
-        if (!wheel) return Promise.resolve();
+        const st = stateOf(host);
+        if (!st.ctx) render(host, items);
 
-        const n = items.length;
-        const seg = 360 / n;
-        const current = parseFloat(wheel.dataset.rotation || '0');
+        const n = st.items.length;
+        if (!n) return Promise.resolve();
 
-        // セグメント内でわずかにばらけさせる（毎回きっちり中央だと機械的に見える）
-        const jitter = (Math.random() - 0.5) * seg * 0.6;
-        const targetAngle = -((winnerIndex + 0.5) * seg) + jitter;
+        const seg = TAU / n;
+        // セグメント内で少しばらけさせる（毎回きっちり中央だと機械的に見える）
+        const jitter = (Math.random() - 0.5) * seg * 0.7;
+        const target = -((winnerIndex + 0.5) * seg) + jitter;
+        const cur = ((st.theta % TAU) + TAU) % TAU;
+        const delta = (((target - cur) % TAU) + TAU) % TAU + TAU * (MIN_TURNS + Math.floor(Math.random() * 3));
+        const start = st.theta;
 
-        // 現在角より必ず MIN_TURNS 周以上先になるところまで進める
-        let next = targetAngle;
-        while (next < current + MIN_TURNS * 360) next += 360;
-        const delta = next - current;
-
-        wheel.style.transition = 'transform ' + SPIN_MS + 'ms cubic-bezier(.215,.61,.355,1)';
-        // 反映を確実にするため次フレームで適用する
-        requestAnimationFrame(() => {
-            wheel.style.transform = 'rotate(' + next + 'deg)';
-        });
-        wheel.dataset.rotation = String(next);
-
-        // 減速に合わせてカチカチ鳴らす。1音ずつだと序盤が詰まりすぎて
-        // 端末が追いつかないので、1本の音源で鳴らすのを本線にする
-        const timers = [];
-        let track = false;
-        if (sfx && typeof sfx.rouletteStart === 'function') track = sfx.rouletteStart();
-        if (!track && sfx && typeof sfx.flip === 'function') {
-            const total = Math.floor(delta / seg);
-            const step = Math.max(1, Math.ceil(total / MAX_TICKS));
-            for (let k = step; k <= total; k += step) {
-                const t = timeFor((k * seg) / delta) * SPIN_MS;
-                timers.push(setTimeout(() => { try { sfx.flip(); } catch (e) { /* 無視 */ } }, t));
-            }
-        }
-
+        const reduce = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        st.spinning = true;
         host.classList.add('is-spinning');
 
-        return new Promise(resolve => {
-            setTimeout(() => {
-                timers.forEach(clearTimeout);
-                if (track && typeof sfx.rouletteStop === 'function') sfx.rouletteStop();
-                host.classList.remove('is-spinning');
-                host.classList.add('is-settled');
-                resolve();
-            }, SPIN_MS + 120);
-        });
+        const finish = () => {
+            st.theta = start + delta;
+            st.spinning = false;
+            host.classList.remove('is-spinning');
+            host.classList.add('is-settled');
+            showCount(host, '');
+            draw(host);
+            stopBgm();
+        };
+
+        if (reduce) { finish(); return Promise.resolve(); }
+
+        st.countLast = null;
+        showCount(host, '');
+
+        return startBgm(options.sound !== false).then(audio => new Promise(resolve => {
+            const t0 = performance.now();
+            function step(now) {
+                // 音が鳴っていれば音の時刻に従う（端末差で演出がずれないように）
+                const el = (audio && !audio.paused && !audio.ended && audio.currentTime > 0.02)
+                    ? audio.currentTime * 1000
+                    : now - t0;
+
+                showCount(host, countText(el));
+
+                const t = Math.max(0, Math.min(1, (el - HEY_MS) / (SPIN_MS - HEY_MS)));
+                st.theta = start + delta * (1 - Math.pow(1 - t, 3));
+                draw(host);
+
+                if (el < SPIN_MS) requestAnimationFrame(step);
+                else { finish(); resolve(); }
+            }
+            requestAnimationFrame(step);
+        }));
     }
 
     /* ---------- 当選セグメントの強調 ---------- */
 
     function highlight(host, items, winnerIndex) {
-        const spokes = host.querySelectorAll('.rl-spoke');
-        spokes.forEach((el, i) => el.classList.toggle('is-hit', i === winnerIndex));
-        const face = host.querySelector('.rl-face');
-        if (face) face.classList.add('is-dim');
+        const st = stateOf(host);
+        st.hit = winnerIndex;
+        draw(host);
     }
 
     global.Roulette = {
         render,
         spin,
         highlight,
-        SEG_COLORS
+        SEG_COLORS: COLORS,
+        SPIN_MS
     };
 })(window);
