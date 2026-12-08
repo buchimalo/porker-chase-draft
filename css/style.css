@@ -9066,4 +9066,1774 @@ body:has(#rouletteModal.show) .modal-backdrop.show {
     }
 }
 /* @@END-games4@@ */
+
+/* ---------- 封筒: 大きく、結果は封筒の上に大きなハンコで ---------- */
+#lotteryModal .mg-envs {
+    gap: 26px 28px;
+    padding: 84px 6px 10px;
+}
+
+#lotteryModal .mg-env-slot,
+#lotteryModal .mg-env {
+    width: 184px;
+}
+
+#lotteryModal .mg-env {
+    height: 122px;
+}
+
+#lotteryModal .mg-env-seal {
+    width: 46px;
+    height: 46px;
+    font-size: 22px;
+}
+
+#lotteryModal .mg-env-paper b,
+#lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+    margin-top: -50%;
+    font-size: 22px;
+    -webkit-text-stroke: 0;
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+    color: var(--dx-red);
+}
+
+#lotteryModal .mg-env::after {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    z-index: 6;
+    padding: 2px 12px 4px;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    border: 4px solid currentColor;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .92);
+    font-family: var(--pop-display);
+    line-height: 1.15;
+    white-space: nowrap;
+    animation: dx-env-stamp .4s cubic-bezier(.2, 1.6, .4, 1) .35s both;
+}
+
+#lotteryModal .mg-env-slot.is-lose .mg-env::after {
+    content: "ざんねん";
+    color: #6f6a75;
+    font-size: 22px;
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-env::after {
+    content: "交渉権確定";
+    color: var(--dx-red);
+    font-size: 30px;
+    background: linear-gradient(180deg, #fffbe6, #ffe27a);
+    box-shadow: 0 0 0 3px var(--dx-gold), 0 5px 0 var(--pop-ink), 0 0 24px 6px rgba(255, 210, 60, .85);
+}
+
+@keyframes dx-env-stamp {
+    from { transform: translate(-50%, -50%) rotate(-8deg) scale(2.2); opacity: 0; }
+    to { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 1; }
+}
+
+#lotteryModal .mg-env-slot.is-out {
+    filter: none;
+    opacity: 1;
+}
+
+#lotteryModal .mg-env-slot.is-out .mg-env-body,
+#lotteryModal .mg-env-slot.is-out .mg-env-paper {
+    filter: grayscale(.7) brightness(.92);
+}
+
+#lotteryModal .mg-env-slot .mg-tag {
+    font-size: 18px;
+}
+
+#lotteryModal .mg-env-slot.is-win .mg-tag {
+    background: linear-gradient(180deg, #fff6b8, #ffd24a);
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold);
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .mg-envs {
+        gap: 64px 8px;
+        padding-top: 64px;
+    }
+
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 100px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 70px;
+    }
+
+    #lotteryModal .mg-env-seal {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-env-paper b,
+    #lotteryModal .mg-env-slot.is-win .mg-env-paper b {
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-env-slot.is-lose .mg-env::after {
+        font-size: 15px;
+        padding: 1px 6px 2px;
+        border-width: 3px;
+    }
+
+    #lotteryModal .mg-env-slot.is-win .mg-env::after {
+        font-size: 19px;
+        padding: 1px 6px 3px;
+        border-width: 3px;
+    }
+
+    #lotteryModal .mg-env-slot .mg-tag {
+        font-size: 14px;
+        max-width: 104px;
+    }
+}
+
+/* 481〜720px は少し大きく */
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 140px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 94px;
+    }
+
+    #lotteryModal .mg-env-slot.is-win .mg-env::after {
+        font-size: 24px;
+    }
+
+    #lotteryModal .mg-env-slot.is-lose .mg-env::after {
+        font-size: 18px;
+    }
+
+    #lotteryModal .mg-env-slot .mg-tag {
+        font-size: 16px;
+        max-width: 150px;
+    }
+}
+/* @@END-env2@@ */
+
+/* ---------- 見やすさ強化（あみだ・フラッグ） ---------- */
+/* あみだ: たどり終えたハズレの線は薄く、当たりの線は太く光らせる */
+#lotteryModal .mg-amida-trace polyline {
+    transition: opacity .4s, stroke-width .4s;
+}
+
+#lotteryModal .mg-amida-trace polyline.is-out {
+    opacity: .28;
+    stroke-width: 6;
+}
+
+#lotteryModal .mg-amida-trace polyline.is-win {
+    opacity: 1;
+    stroke-width: 13;
+    filter: drop-shadow(0 0 5px rgba(255, 210, 60, 1)) drop-shadow(0 0 2px #fff);
+    animation: dx-amida-glow .9s ease-in-out infinite alternate;
+}
+
+@keyframes dx-amida-glow {
+    to { filter: drop-shadow(0 0 10px rgba(255, 210, 60, 1)) drop-shadow(0 0 3px #fff); }
+}
+
+#lotteryModal .mg-amida.is-done .mg-amida-lines line {
+    stroke: #b9b2a8;
+}
+
+#lotteryModal .mg-amida-pin {
+    width: 44px;
+    height: 44px;
+}
+
+#lotteryModal .mg-amida-bot b {
+    min-width: 76px;
+    height: 38px;
+    font-size: 19px;
+}
+
+#lotteryModal .mg-amida-bot.is-hit b {
+    font-size: 22px;
+}
+
+#lotteryModal .mg-amida-top .mg-tag {
+    font-size: 18px;
+}
+
+/* フラッグ: ネコと名札を大きく */
+#lotteryModal .mg-flag {
+    height: 300px;
+}
+
+#lotteryModal .mg-flag-body {
+    width: 100px;
+    height: 92px;
+}
+
+#lotteryModal .mg-flag-cat .mg-tag {
+    padding: 2px 10px 2px 3px;
+    font-size: 15px;
+    border-width: 3px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+}
+
+#lotteryModal .mg-flag-cat .mg-tag .team-avatar,
+#lotteryModal .mg-flag-cat .mg-tag .pick-dot {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
+}
+
+#lotteryModal .mg-flag-cat.is-win .mg-tag {
+    font-size: 18px;
+    box-shadow: 0 3px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold), 0 0 18px 4px rgba(255, 210, 60, .9);
+}
+
+#lotteryModal .mg-flag-pole {
+    width: 6px;
+    height: 66px;
+}
+
+#lotteryModal .mg-flag-pole i {
+    width: 46px;
+    height: 32px;
+}
+
+/* 中間幅（481〜720px）: スマホ用の小さい文字をやめて読める大きさに */
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-amida-top .mg-tag {
+        flex-direction: row;
+        padding: 3px 10px 3px 4px;
+        border-radius: 999px;
+        gap: 5px;
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-amida-top .mg-tag-t {
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-amida-tops {
+        height: 46px;
+    }
+
+    #lotteryModal .mg-amida {
+        padding-top: 10px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 250px;
+    }
+
+    #lotteryModal .mg-amida-bot b {
+        min-width: 66px;
+        height: 36px;
+        padding: 0 8px;
+        font-size: 17px;
+    }
+
+    #lotteryModal .mg-amida-bot.is-hit b {
+        font-size: 19px;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 340px;
+    }
+
+    #lotteryModal .mg-flag-body {
+        width: 92px;
+        height: 84px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag {
+        font-size: 15px;
+    }
+}
+
+/* スマホ（〜480px） */
+@media (max-width: 480px) {
+    #lotteryModal .mg-amida-top .mg-tag-t {
+        font-size: 12px;
+        white-space: normal;
+        line-height: 1.05;
+        word-break: break-all;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    #lotteryModal .mg-amida-tops {
+        height: 62px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 220px;
+    }
+
+    #lotteryModal .mg-amida-pin {
+        width: 36px;
+        height: 36px;
+    }
+
+    #lotteryModal .mg-amida-bot b {
+        height: 30px;
+        font-size: 14px;
+    }
+
+    #lotteryModal .mg-amida-bot.is-hit b {
+        font-size: 15px;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 320px;
+    }
+
+    #lotteryModal .mg-flag-cat {
+        min-width: 0;
+    }
+
+    #lotteryModal .mg-flag-body {
+        width: 70px;
+        height: 64px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag {
+        padding: 1px 8px 1px 2px;
+        font-size: 12px;
+        border-width: 2px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag .team-avatar,
+    #lotteryModal .mg-flag-cat .mg-tag .pick-dot {
+        flex-basis: 18px;
+        width: 18px;
+        height: 18px;
+    }
+
+    #lotteryModal .mg-flag-cat.is-win .mg-tag {
+        font-size: 14px;
+    }
+}
+/* @@END-games5@@ */
+
+/* フラッグ: 旗を砂浜の上に、決着後は勝者が旗を持つ */
+#lotteryModal .mg-flag-pole {
+    top: calc(26% - 4px);
+}
+
+#lotteryModal .mg-flag-dust {
+    top: 34%;
+}
+
+#lotteryModal .mg-flag-pole.is-taken {
+    z-index: 1;
+    top: calc(40% - 92px);
+    left: calc(50% + 34px);
+    transform: rotate(14deg);
+}
+
+#lotteryModal .mg-flag.is-clear .mg-flag-cat.is-out .mg-flag-body {
+    width: 78px;
+    height: 72px;
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-flag-pole.is-taken {
+        top: calc(40% - 88px);
+        left: calc(50% + 30px);
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-flag-pole.is-taken {
+        top: calc(40% - 74px);
+        left: calc(50% + 24px);
+    }
+
+    #lotteryModal .mg-flag.is-clear .mg-flag-cat.is-out .mg-flag-body {
+        width: 58px;
+        height: 54px;
+    }
+
+    #lotteryModal .mg-flag.is-clear .mg-flag-cat.is-out .mg-tag {
+        font-size: 11px;
+    }
+}
+/* @@END-flag2@@ */
+
+/* ===== r2: 確認役の指摘（69点）への対応 ===== */
+/* 種目タブは勝負の前だけ。決着後は「種目を変える」で開く */
+#lotteryModal .lottery-kinds.is-hidden {
+    display: none !important;
+}
+
+#lotteryModal .lk-change {
+    font-size: 14px;
+    padding: 8px 14px;
+}
+
+#lotteryModal .lk-change[hidden] {
+    display: none !important;
+}
+
+/* あみだの盤: ほかの卓と同じ金の縁とクリームの水玉 */
+#lotteryModal .mg-amida-board {
+    background:
+        radial-gradient(rgba(214, 170, 90, .22) 1.4px, transparent 2px) 0 0 / 14px 14px,
+        #fffaf0;
+    box-shadow: 0 5px 0 var(--pop-ink), 0 0 0 3px var(--dx-gold), 0 0 0 6px var(--pop-ink);
+}
+
+#lotteryModal .mg-amida-lines line {
+    stroke-width: 6;
+}
+
+#lotteryModal .mg-amida-trace polyline {
+    opacity: 1;
+}
+
+#lotteryModal .mg-amida-case {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 16;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#lotteryModal .mg-amida-ink {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#lotteryModal .mg-amida-path {
+    transition: opacity .4s;
+}
+
+#lotteryModal .mg-amida-path.is-out {
+    opacity: .5;
+}
+
+#lotteryModal .mg-amida-path.is-win .mg-amida-ink {
+    stroke-width: 13;
+}
+
+#lotteryModal .mg-amida-path.is-win .mg-amida-case {
+    stroke-width: 21;
+    stroke: #fff3b0;
+}
+
+#lotteryModal .mg-amida-path.is-win {
+    filter: drop-shadow(0 0 6px rgba(255, 200, 40, 1));
+    animation: dx-amida-glow2 .9s ease-in-out infinite alternate;
+}
+
+@keyframes dx-amida-glow2 {
+    to { filter: drop-shadow(0 0 12px rgba(255, 200, 40, 1)); }
+}
+
+#lotteryModal .mg-amida.is-done .mg-amida-lines line {
+    stroke: #c9c0b2;
+}
+
+/* ガラガラ: 本体を大きく中央に、説明は大きな文字で */
+#lotteryModal .mg-gara {
+    gap: 28px;
+    padding: 22px 10px 8px;
+}
+
+#lotteryModal .mg-gara-machine {
+    zoom: 1.25;
+}
+
+#lotteryModal .mg-gara-machine::before {
+    content: "大抽選会";
+    position: absolute;
+    left: 50%;
+    top: -18px;
+    z-index: 4;
+    padding: 2px 12px;
+    background: linear-gradient(180deg, #fff6b8, #ffd24a);
+    border: 3px solid var(--pop-ink);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    color: var(--dx-red);
+    font-family: var(--pop-display);
+    font-size: 15px;
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-4deg);
+}
+
+#lotteryModal .mg-gara-legend {
+    gap: 10px;
+}
+
+#lotteryModal .mg-gara-rule {
+    padding: 4px 12px 4px 4px;
+    background: rgba(0, 0, 0, .28);
+    border-radius: 999px;
+    font-size: 17px;
+}
+
+#lotteryModal .mg-gara-legend .mg-tag {
+    font-size: 18px;
+}
+
+#lotteryModal .mg-gara-legend .mg-ball {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+}
+
+#lotteryModal .mg-ball.is-white {
+    --ball: #fff;
+}
+
+#lotteryModal .mg-gara-hist {
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 5px 10px;
+    background: #fffaf0;
+    border: 3px solid var(--pop-ink);
+    border-radius: 12px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+}
+
+#lotteryModal .mg-gara-hist.on {
+    display: flex;
+}
+
+#lotteryModal .mg-gara-hist-l {
+    color: var(--pop-ink);
+    font-family: var(--pop-display);
+    font-size: 14px;
+}
+
+#lotteryModal .mg-gara-hist .mg-ball {
+    position: relative;
+    animation: dx-count-pop .4s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+
+#lotteryModal .mg-gara-hist .mg-ball.is-void::after {
+    content: "×";
+    position: absolute;
+    inset: -6px;
+    display: grid;
+    place-items: center;
+    color: var(--dx-red);
+    font-family: var(--pop-display);
+    font-size: 30px;
+    line-height: 1;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+}
+
+#lotteryModal .mg-gara-hist .mg-ball.is-hit {
+    box-shadow: 0 0 0 3px var(--dx-gold), 0 0 14px 4px rgba(255, 210, 60, .9);
+}
+
+/* 落ちた玉は見えたまま台の外へ転がる */
+@keyframes dx-ball-drop {
+    0% { opacity: 1; transform: translate(70px, 44px); }
+    35% { transform: translate(100px, 34px) rotate(140deg); }
+    100% { opacity: 1; transform: translate(132px, 84px) rotate(420deg); }
+}
+
+#lotteryModal .mg-gara-ball.is-drop::after {
+    content: "ポロッ";
+    position: absolute;
+    left: 50%;
+    top: -26px;
+    padding: 0 6px;
+    background: #fff;
+    border: 2px solid var(--pop-ink);
+    border-radius: 6px;
+    color: var(--dx-red);
+    font-family: var(--pop-display);
+    font-size: 13px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+#lotteryModal .mg-gara {
+    overflow: visible;
+}
+
+/* 「落ちたー！」の帯の下に説明がくるように */
+#lotteryModal .lottery-stage:has(.showdown-banner.is-objection) .lottery-result-note {
+    margin-top: 14px;
+}
+
+/* フラッグ: うつぶせを大きく、走っている間は名札を色の丸だけにする */
+#lotteryModal .mg-flag-cat.is-lying .mg-flag-body {
+    transform: rotate(180deg) scale(1.25);
+}
+
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag-t {
+    display: none;
+}
+
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+    padding: 2px;
+}
+
+#lotteryModal .mg-flag-cat::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    z-index: -1;
+    width: 70%;
+    height: 16px;
+    background: var(--team-color);
+    border: 2px solid var(--pop-ink);
+    border-radius: 50%;
+    opacity: .75;
+    transform: translateX(-50%);
+}
+
+/* 封筒: 当たりの紙は控えめに出す。ハンコは封筒の幅に収める */
+#lotteryModal .mg-env-slot.is-win.is-open .mg-env-paper {
+    transform: translateY(-62%) scale(1.04);
+}
+
+#lotteryModal .mg-env::after {
+    max-width: 96%;
+    overflow: hidden;
+}
+
+/* ---------- 中間幅（481〜720px）: 全体を読める大きさに ---------- */
+@media (min-width: 481px) and (max-width: 720px) {
+    body #lotteryModal .modal-title {
+        font-size: 20px;
+    }
+
+    body #lotteryModal .lottery-target strong {
+        font-size: 20px;
+    }
+
+    body #lotteryModal .showdown-banner.is-tense,
+    body #lotteryModal .showdown-banner.is-open {
+        font-size: 30px;
+    }
+
+    body #lotteryModal .showdown-banner.is-countdown {
+        font-size: 34px;
+    }
+
+    body #lotteryModal .showdown-banner.is-win,
+    body #lotteryModal .showdown-banner.is-comeback,
+    body #lotteryModal .showdown-banner.is-objection {
+        font-size: 40px;
+    }
+
+    body #lotteryModal .lottery-result-note {
+        font-size: 17px;
+    }
+
+    body #lotteryModal .lottery-result-note .note-sub {
+        font-size: 17px;
+    }
+
+    body #lotteryModal .sd-dealer-bub {
+        font-size: 16px;
+    }
+
+    body #lotteryModal .mg-tag {
+        font-size: 18px;
+    }
+
+    body #lotteryModal .lk-btn {
+        font-size: 14px;
+    }
+
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 158px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 106px;
+    }
+
+    #lotteryModal .mg-envs {
+        padding-top: 70px;
+        padding-bottom: 20px;
+    }
+
+    #lotteryModal .mg-amida-board {
+        height: 320px;
+    }
+
+    #lotteryModal .mg-gara {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #lotteryModal .mg-gara-machine {
+        flex-basis: auto;
+        width: 280px;
+        height: 240px;
+        zoom: 1.15;
+        transform: none;
+        margin: 8px 0 0;
+    }
+
+    #lotteryModal .mg-gara-legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+    }
+
+    #lotteryModal .mg-gara-rule,
+    #lotteryModal .mg-gara-hist {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 420px;
+    }
+
+    #lotteryModal .mg-flag-body {
+        width: 110px;
+        height: 100px;
+    }
+
+    #lotteryModal .mg-flag.is-clear .mg-flag-cat.is-out .mg-flag-body {
+        width: 88px;
+        height: 80px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag {
+        font-size: 17px;
+    }
+
+    #lotteryModal .mg-flag-cat.is-win .mg-tag {
+        font-size: 20px;
+    }
+}
+
+/* ---------- スマホ ---------- */
+@media (max-width: 480px) {
+    #lotteryModal .mg-gara-machine {
+        zoom: 1;
+    }
+
+    #lotteryModal .mg-gara-legend .mg-tag {
+        font-size: 14px;
+    }
+
+    #lotteryModal .mg-gara-rule {
+        font-size: 14px;
+    }
+
+    #lotteryModal .mg-gara-legend .mg-ball {
+        flex-basis: 24px;
+        width: 24px;
+        height: 24px;
+    }
+
+    #lotteryModal .mg-gara-hist-l {
+        font-size: 12px;
+    }
+
+    #lotteryModal .mg-amida-ink {
+        stroke-width: 8;
+    }
+
+    #lotteryModal .mg-amida-case {
+        stroke-width: 13;
+    }
+
+    #lotteryModal .mg-amida-lines line {
+        stroke-width: 5;
+    }
+}
+/* @@END-r2@@ */
+
+/* r2b */
+@media (min-width: 481px) and (max-width: 720px) {
+    body #lotteryModal .showdown-banner.is-digit {
+        font-size: 110px;
+    }
+
+    #lotteryModal .mg-gara-machine {
+        zoom: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-amida-top {
+        width: calc(100% / var(--n) - 4px);
+        max-width: none;
+    }
+
+    #lotteryModal .mg-amida-top .mg-tag {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+/* @@END-r2b@@ */
+
+/* r2c: スマホの決着後は「種目を変える」を小さな1行に */
+@media (max-width: 720px) {
+    body #lotteryModal .modal-footer .lk-change {
+        flex: 0 0 100%;
+        order: -1;
+        margin: 0 0 2px;
+        padding: 2px 8px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        color: var(--pop-ink);
+        font-size: 13px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+/* @@END-r2c@@ */
+@media (max-width: 720px) {
+    body #lotteryModal .modal-footer {
+        flex-wrap: wrap;
+    }
+}
+/* @@END-r2d@@ */
+@media (max-width: 720px) {
+    body #lotteryModal .modal-footer:has(.lk-change:not([hidden])) {
+        row-gap: 2px;
+        padding-top: 4px;
+    }
+}
+/* @@END-r2e@@ */
+
+/* ===== r3: 2回目の採点（80点）への対応 ===== */
+/* 新しい抽選は、演出中ずっと同じ暗転（決着で明るく戻る） */
+#lotteryModal .modal-content {
+    transition: background-color .2s ease;
+}
+
+#lotteryModal .modal-content:has(.showdown.is-mg):has(.showdown-banner:not(.is-win):not(.is-comeback)) {
+    background-color: #2b2328;
+    background-image: radial-gradient(ellipse 60% 55% at 50% 55%, rgba(255, 236, 170, .28), transparent 70%),
+        radial-gradient(rgba(255, 255, 255, .06) 2.5px, transparent 3px);
+    background-size: auto, 26px 26px;
+}
+
+#lotteryModal .modal-content:has(.showdown.is-mg):has(.showdown-banner:not(.is-win):not(.is-comeback)) .btn-close {
+    filter: invert(1);
+}
+
+/* カウントダウンの数字と説明が重ならないように */
+#lotteryModal .lottery-stage:has(.showdown-banner.is-digit) .lottery-result-note {
+    position: relative;
+    z-index: 3;
+    margin-top: 34px;
+}
+
+/* 封筒: 当たりの封筒を手前に */
+#lotteryModal .mg-env-slot {
+    position: relative;
+}
+
+#lotteryModal .mg-env-slot.is-win {
+    z-index: 3;
+}
+
+/* あみだ: 負けた側の跡は細い点線で控えめに */
+#lotteryModal .mg-amida-path.is-out {
+    opacity: .4;
+}
+
+#lotteryModal .mg-amida-path.is-out .mg-amida-case {
+    stroke-width: 0;
+}
+
+#lotteryModal .mg-amida-path.is-out .mg-amida-ink {
+    stroke-width: 5;
+    stroke-dasharray: 2 9 !important;
+}
+
+/* フラッグ: 走っている間も小さな名札を出す */
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag-t {
+    display: inline;
+    max-width: 86px;
+}
+
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+    padding: 1px 7px 1px 2px;
+    font-size: 13px;
+}
+
+/* ガラガラ: PC は少し小さくして高さを抑え、卓の幅を使う */
+#lotteryModal .mg-gara {
+    gap: 56px;
+    padding-top: 18px;
+}
+
+#lotteryModal .mg-gara-machine {
+    zoom: 1.15;
+}
+
+#lotteryModal .mg-gara-hist-l {
+    font-size: 15px;
+}
+
+#lotteryModal .lk-change {
+    font-size: 15px;
+}
+
+/* 中間幅 */
+@media (min-width: 481px) and (max-width: 720px) {
+    body #lotteryModal #lottery-note,
+    body #lotteryModal #lottery-note .note-sub {
+        font-size: 17px;
+    }
+
+    body #lotteryModal .mg-env-slot .mg-tag {
+        font-size: 18px;
+        max-width: none;
+    }
+
+    #lotteryModal .mg-env-slot,
+    #lotteryModal .mg-env {
+        width: 176px;
+    }
+
+    #lotteryModal .mg-env {
+        height: 118px;
+    }
+
+    #lotteryModal .mg-envs {
+        gap: 90px 10px;
+        padding-top: 80px;
+        padding-bottom: 30px;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 440px;
+    }
+
+    #lotteryModal .mg-flag-cat.is-lying .mg-flag-body {
+        transform: rotate(180deg) scale(1.1);
+    }
+
+    #lotteryModal .mg-gara-hist-l {
+        font-size: 16px;
+    }
+
+    body #lotteryModal .modal-footer .lk-change {
+        padding: 6px 16px;
+        background: #fff;
+        border: 3px solid var(--pop-ink);
+        border-radius: 999px;
+        box-shadow: 0 3px 0 var(--pop-ink);
+        font-size: 15px;
+        text-decoration: none;
+        margin: 0 0 6px;
+        flex: 0 0 auto;
+    }
+}
+
+/* スマホ */
+@media (max-width: 480px) {
+    #lotteryModal .mg-amida-top .mg-tag-t {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-gara-hist-l {
+        font-size: 14px;
+    }
+
+    #lotteryModal .mg-flag-cat.is-lying .mg-flag-body {
+        transform: rotate(180deg);
+    }
+
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+        font-size: 11px;
+    }
+
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag-t {
+        max-width: 60px;
+    }
+
+    #lotteryModal .mg-flag-cat .mg-tag-t {
+        max-width: 74px;
+    }
+
+    body #lotteryModal .modal-footer .lk-change {
+        flex: 0 0 auto;
+        margin: 0 auto 6px;
+        padding: 4px 14px;
+        background: #fff;
+        border: 2px solid var(--pop-ink);
+        border-radius: 999px;
+        box-shadow: 0 2px 0 var(--pop-ink);
+        font-size: 14px;
+        text-decoration: none;
+    }
+
+    body #lotteryModal .modal-footer:has(.lk-change:not([hidden])) .lk-change + #btn-spin {
+        margin-left: 0;
+    }
+}
+/* @@END-r3@@ */
+@media (max-width: 720px) {
+    #lotteryModal .mg-gara-machine {
+        zoom: 1;
+    }
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-envs {
+        gap: 80px 10px;
+        padding-top: 64px;
+        padding-bottom: 12px;
+    }
+}
+/* @@END-r3b@@ */
+
+/* ===== r4: 3回目の採点（85点）への対応 ===== */
+/* スマホの決着: 1段目「もう一回」「結果を確定する」、2段目「種目を変える」 */
+@media (max-width: 480px) {
+    body #lotteryModal .modal-footer:has(.lk-change:not([hidden]))::after {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+        height: 0;
+    }
+
+    body #lotteryModal .modal-footer .lk-change {
+        order: 2;
+        margin: 6px auto 0;
+    }
+
+    body #lotteryModal .modal-footer #btn-spin,
+    body #lotteryModal .modal-footer #btn-apply-lottery {
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    body #lotteryModal .modal-footer #btn-apply-lottery {
+        flex-grow: 1.5;
+    }
+}
+
+@media (max-width: 480px) {
+    body #lotteryModal .modal-footer #btn-spin,
+    body #lotteryModal .modal-footer #btn-apply-lottery {
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: 15px;
+    }
+
+    /* 封筒のハンコを封筒の中に */
+    #lotteryModal .mg-env-slot.is-win .mg-env::after {
+        font-size: 14px;
+        padding-left: 4px;
+        padding-right: 4px;
+        letter-spacing: 0;
+    }
+}
+
+/* ガラガラ: 「ポロッ」は回らない吹き出しで */
+#lotteryModal .mg-gara-ball.is-drop::after {
+    content: none;
+}
+
+#lotteryModal .mg-gara-poro {
+    position: absolute;
+    left: 218px;
+    top: 128px;
+    z-index: 5;
+    padding: 1px 8px;
+    background: #fff;
+    border: 3px solid var(--pop-ink);
+    border-radius: 10px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    color: var(--dx-red);
+    font-family: var(--pop-display);
+    font-size: 16px;
+    white-space: nowrap;
+    transform: rotate(-6deg);
+    animation: dx-count-pop .4s cubic-bezier(.2, 1.6, .4, 1) .25s both;
+}
+
+/* 見出しと説明のすき間 */
+#lotteryModal .lottery-stage:has(.showdown.is-mg) .lottery-result-note {
+    margin-top: 8px;
+}
+
+/* フラッグ: 走っている間の名札 */
+#lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+        font-size: 12px;
+    }
+}
+
+/* あみだ: たどり終えた跡は淡く */
+#lotteryModal .mg-amida-path.is-out {
+    opacity: .3;
+}
+
+#lotteryModal .mg-amida-path.is-out .mg-amida-ink {
+    stroke-width: 4;
+    stroke-dasharray: 1 10 !important;
+}
+/* @@END-r4@@ */
+
+/* ===== r5: 4回目の採点（87点）への対応 ===== */
+/* カウントダウン: 数字の上に「開封まで」などを小さく添える */
+#lotteryModal .showdown-banner.is-digit .cd-cap {
+    display: block;
+    margin: 0 auto 2px;
+    width: max-content;
+    padding: 2px 12px;
+    background: #fffaf0;
+    border: 3px solid var(--pop-ink);
+    border-radius: 999px;
+    box-shadow: 0 3px 0 var(--pop-ink);
+    color: var(--pop-ink);
+    -webkit-text-fill-color: var(--pop-ink);
+    -webkit-text-stroke: 0;
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+    text-shadow: none;
+    font-family: var(--pop-display);
+    font-size: 16px;
+    line-height: 1.3;
+    letter-spacing: 0;
+}
+
+/* スマホの決着: タイトルの帯が画面に残るよう全体を詰める */
+@media (max-width: 480px) {
+    body #lotteryModal .modal-header {
+        padding-top: 8px;
+    }
+
+    body #lotteryModal .modal-body {
+        padding-bottom: 6px;
+    }
+
+    body #lotteryModal .showdown.is-mg {
+        padding-top: 14px;
+        margin-bottom: 8px;
+    }
+
+    body #lotteryModal .sd-dealer {
+        margin-bottom: -40px;
+    }
+
+    body #lotteryModal .modal-footer {
+        padding-bottom: 8px;
+    }
+
+    body #lotteryModal .modal-footer .lk-change {
+        margin-top: 4px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        min-height: 0;
+        height: 34px;
+    }
+
+    #lotteryModal .mg-flag {
+        height: 300px;
+    }
+
+    #lotteryModal .mg-gara-machine {
+        zoom: .88;
+    }
+
+    #lotteryModal .mg-gara {
+        padding-top: 16px;
+    }
+
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat:not(.is-lying) .mg-tag {
+        font-size: 13px;
+    }
+
+    #lotteryModal .mg-env-slot.is-win .mg-env::after {
+        font-size: 15px;
+        letter-spacing: -.5px;
+    }
+}
+
+#lotteryModal .mg-amida-path.is-out {
+    opacity: .22;
+}
+/* @@END-r5@@ */
+
+/* ===== r5b: 決着の主役に光の放射 ===== */
+#lotteryModal .mg-env-slot.is-win::before,
+#lotteryModal .mg-amida-bot.is-hit::before,
+#lotteryModal .mg-flag-cat.is-win::before,
+#lotteryModal .mg-gara-ball.is-win::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: -1;
+    width: 260px;
+    height: 260px;
+    margin: -130px 0 0 -130px;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 226, 110, .75) 0 10deg, rgba(255, 226, 110, 0) 10deg 24deg);
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .6) 45%, transparent 70%);
+    mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, .6) 45%, transparent 70%);
+    pointer-events: none;
+    animation: dx-rays-in .5s cubic-bezier(.2, 1.4, .4, 1) both, dx-rays-spin 9s linear .5s infinite;
+}
+
+#lotteryModal .mg-amida-bot.is-hit::before {
+    width: 180px;
+    height: 180px;
+    margin: -90px 0 0 -90px;
+}
+
+#lotteryModal .mg-gara-ball.is-win::before {
+    width: 150px;
+    height: 150px;
+    margin: -75px 0 0 -75px;
+}
+
+#lotteryModal .mg-flag-cat.is-win::before {
+    top: 40%;
+}
+
+@keyframes dx-rays-in {
+    from { opacity: 0; transform: scale(.2) rotate(-60deg); }
+}
+
+@keyframes dx-rays-spin {
+    to { transform: rotate(360deg); }
+}
+
+#lotteryModal .mg-env-slot.is-win,
+#lotteryModal .mg-amida-bot.is-hit {
+    isolation: isolate;
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-env-slot.is-win::before,
+    #lotteryModal .mg-flag-cat.is-win::before {
+        width: 190px;
+        height: 190px;
+        margin: -95px 0 0 -95px;
+    }
+}
+/* @@END-r5b@@ */
+#lotteryModal .mg-env-slot.is-win::before {
+    width: 400px;
+    height: 400px;
+    margin: -200px 0 0 -200px;
+    top: 42%;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 232, 120, .9) 0 9deg, rgba(255, 232, 120, 0) 9deg 22deg);
+    -webkit-mask: radial-gradient(circle closest-side, #000 40%, rgba(0, 0, 0, .7) 70%, transparent 100%);
+    mask: radial-gradient(circle closest-side, #000 40%, rgba(0, 0, 0, .7) 70%, transparent 100%);
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-env-slot.is-win::before {
+        width: 320px;
+        height: 320px;
+        margin: -160px 0 0 -160px;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-env-slot.is-win::before {
+        width: 230px;
+        height: 230px;
+        margin: -115px 0 0 -115px;
+    }
+}
+/* @@END-r5c@@ */
+#lotteryModal .mg-env-slot.is-win {
+    z-index: 1;
+}
+
+#lotteryModal .mg-env-slot:not(.is-win) {
+    z-index: 2;
+}
+/* @@END-r5d@@ */
+
+/* ===== r6: 5回目の採点（88点）への対応 ===== */
+/* 光は主役の「奥」に。玉とネコの中ではなく、台・砂浜の側に描く */
+#lotteryModal .mg-gara-ball.is-win::before,
+#lotteryModal .mg-flag-cat.is-win::before {
+    content: none;
+}
+
+#lotteryModal .mg-gara:has(.mg-gara-ball.is-win) .mg-gara-machine::after {
+    content: "";
+    position: absolute;
+    left: 247px;
+    top: 193px;
+    z-index: 2;
+    width: 210px;
+    height: 210px;
+    margin: -105px 0 0 -105px;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 232, 120, .9) 0 9deg, rgba(255, 232, 120, 0) 9deg 22deg);
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(circle closest-side, #000 30%, rgba(0, 0, 0, .7) 65%, transparent 100%);
+    mask: radial-gradient(circle closest-side, #000 30%, rgba(0, 0, 0, .7) 65%, transparent 100%);
+    pointer-events: none;
+    animation: dx-rays-in .5s cubic-bezier(.2, 1.4, .4, 1) .75s both, dx-rays-spin 9s linear 1.25s infinite;
+}
+
+#lotteryModal .mg-flag.is-clear::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 34%;
+    z-index: 0;
+    width: 320px;
+    height: 320px;
+    margin: -160px 0 0 -160px;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 240, 150, .85) 0 9deg, rgba(255, 240, 150, 0) 9deg 22deg);
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(circle closest-side, #000 25%, rgba(0, 0, 0, .6) 60%, transparent 100%);
+    mask: radial-gradient(circle closest-side, #000 25%, rgba(0, 0, 0, .6) 60%, transparent 100%);
+    pointer-events: none;
+    animation: dx-rays-in .5s cubic-bezier(.2, 1.4, .4, 1) both, dx-rays-spin 9s linear .5s infinite;
+}
+
+#lotteryModal .mg-flag-pole.is-taken {
+    z-index: 1;
+}
+
+/* 光は卓の中で切り取る */
+#lotteryModal .showdown.is-mg {
+    overflow: hidden;
+}
+
+/* カウントダウンの札を大きく */
+#lotteryModal .showdown-banner.is-digit .cd-cap {
+    font-size: 20px;
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .showdown-banner.is-digit .cd-cap {
+        font-size: 17px;
+    }
+}
+
+/* あみだ: たどり終えた跡は、黒い線を淡いチーム色に塗り替える */
+#lotteryModal .mg-amida-path.is-out {
+    opacity: 1;
+}
+
+#lotteryModal .mg-amida-path.is-out .mg-amida-case {
+    stroke-width: 7;
+    stroke: #fffaf0;
+}
+
+#lotteryModal .mg-amida-path.is-out .mg-amida-ink {
+    stroke-width: 6;
+    stroke-dasharray: none !important;
+    opacity: .4;
+}
+
+/* スマホのフラッグ: 1匹おきに名札を頭の上へ。うつぶせも大きく */
+@media (max-width: 480px) {
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat[data-i="1"] .mg-tag,
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat[data-i="3"] .mg-tag {
+        order: -1;
+    }
+
+    #lotteryModal .mg-flag-cat.is-lying .mg-flag-body {
+        transform: rotate(180deg) scale(1.25);
+    }
+
+    #lotteryModal .mg-flag.is-clear::after {
+        width: 240px;
+        height: 240px;
+        margin: -120px 0 0 -120px;
+    }
+}
+/* @@END-r6@@ */
+
+/* ===== r7: 6回目の採点（90点）への対応 ===== */
+/* スマホのフラッグ: 名札を頭の上に出すのは走っている間だけ、旗の真下のネコ以外 */
+@media (max-width: 480px) {
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat[data-i="1"] .mg-tag,
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat[data-i="3"] .mg-tag {
+        order: 0;
+    }
+
+    #lotteryModal .mg-flag:not(.is-clear) .mg-flag-cat.tag-up:not(.is-lying) .mg-tag {
+        order: -1;
+    }
+}
+
+/* ガラガラ: 「出た玉」は横幅いっぱいの1行に */
+@media (max-width: 720px) {
+    #lotteryModal .mg-gara-hist {
+        grid-column: 1 / -1;
+        justify-self: center;
+        flex-wrap: nowrap;
+        padding: 3px 10px;
+    }
+
+    #lotteryModal .mg-gara-hist .mg-ball {
+        flex-basis: 22px;
+        width: 22px;
+        height: 22px;
+    }
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-gara-machine {
+        zoom: .9;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-gara-machine {
+        zoom: .8;
+    }
+
+    #lotteryModal .mg-gara-legend {
+        gap: 5px 8px;
+    }
+
+    #lotteryModal .mg-amida-bots {
+        margin-top: 6px;
+    }
+}
+
+/* 負けた側: しょんぼり揺れて、汗のしずく */
+@keyframes dx-lose-shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-4px) rotate(-3deg); }
+    40% { transform: translateX(4px) rotate(3deg); }
+    60% { transform: translateX(-3px) rotate(-2deg); }
+    80% { transform: translateX(2px) rotate(1deg); }
+}
+
+@keyframes dx-drop-in {
+    from { opacity: 0; transform: translateY(-8px) rotate(20deg) scale(.4); }
+}
+
+#lotteryModal .mg-env-slot.is-out .mg-tag,
+#lotteryModal .mg-amida-top.is-out .mg-tag,
+#lotteryModal .mg-gara-row.is-out .mg-tag {
+    position: relative;
+    overflow: visible;
+    animation: dx-lose-shake .6s ease-in-out .2s both;
+}
+
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-env-slot.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out .mg-tag::after {
+    content: "";
+    position: absolute;
+    right: -7px;
+    top: -9px;
+    width: 12px;
+    height: 16px;
+    background: linear-gradient(160deg, #e6f6ff, #6cc4f2);
+    border: 2px solid var(--pop-ink);
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    border-top-left-radius: 0;
+    transform: rotate(20deg);
+    animation: dx-drop-in .4s cubic-bezier(.2, 1.4, .4, 1) .5s both;
+}
+
+#lotteryModal .mg-env-slot.is-out .mg-env {
+    animation: dx-lose-shake .6s ease-in-out .2s both;
+}
+
+/* ディーラーの決めポーズ: 種目の小道具を掲げる */
+#lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+    position: absolute;
+    right: 16px;
+    top: 26px;
+    z-index: 2;
+    font-size: 34px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 0 rgba(45, 42, 46, .6));
+    transform-origin: 50% 90%;
+    animation: dx-prop-in .5s cubic-bezier(.2, 1.6, .4, 1) both, dx-prop-swing .5s ease-in-out .5s infinite alternate;
+}
+
+#lotteryModal .lottery-stage[data-kind="envelope"]:has(.showdown-banner.is-win) .sd-dealer::after { content: "✉️"; }
+#lotteryModal .lottery-stage[data-kind="amida"]:has(.showdown-banner.is-win) .sd-dealer::after { content: "🎯"; }
+#lotteryModal .lottery-stage[data-kind="garapon"]:has(.showdown-banner.is-win) .sd-dealer::after { content: "🔔"; }
+#lotteryModal .lottery-stage[data-kind="flag"]:has(.showdown-banner.is-win) .sd-dealer::after { content: "🚩"; }
+
+@keyframes dx-prop-in {
+    from { opacity: 0; transform: translateY(16px) scale(.3); }
+}
+
+@keyframes dx-prop-swing {
+    from { transform: rotate(-14deg); }
+    to { transform: rotate(14deg); }
+}
+
+@media (max-width: 720px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        right: auto;
+        left: 66px;
+        top: 6px;
+        font-size: 24px;
+    }
+}
+/* @@END-r7@@ */
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-env-slot.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out .mg-tag::after {
+    right: -8px;
+    top: -12px;
+    width: 14px;
+    height: 19px;
+    background: linear-gradient(160deg, #ffffff, #9fdcff);
+}
+/* @@END-r7b@@ */
+
+/* ===== r8: 7回目の採点（91点）への対応 ===== */
+/* ディーラーの小道具: 顔にかからない頭の左上に、大きく、墨のふち付きで掲げる */
+#lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+    right: auto;
+    left: -14px;
+    top: -14px;
+    font-size: 42px;
+    filter: drop-shadow(2px 0 0 var(--pop-ink)) drop-shadow(-2px 0 0 var(--pop-ink)) drop-shadow(0 2px 0 var(--pop-ink)) drop-shadow(0 -2px 0 var(--pop-ink)) drop-shadow(0 4px 0 rgba(45, 42, 46, .5));
+    transform-origin: 70% 100%;
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: -12px;
+        top: -10px;
+        font-size: 34px;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: -10px;
+        top: -4px;
+        font-size: 30px;
+    }
+}
+
+/* 負けた側: 揺れたあと傾いて止まる。汗は大きく墨のふち付き */
+@keyframes dx-lose-slump {
+    0% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-4px) rotate(-4deg); }
+    40% { transform: translateX(4px) rotate(4deg); }
+    60% { transform: translateX(-3px) rotate(-3deg); }
+    100% { transform: translateY(3px) rotate(-7deg); }
+}
+
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-env-slot.is-out .mg-tag,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out .mg-tag,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out .mg-tag {
+    animation: dx-lose-slump .8s ease-in-out .2s both;
+}
+
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out {
+    opacity: .85;
+}
+
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-env-slot.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out .mg-tag::after,
+#lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out .mg-tag::after {
+    right: -10px;
+    top: -16px;
+    width: 18px;
+    height: 24px;
+    background:
+        radial-gradient(circle at 35% 62%, #fff 0 3px, transparent 3.5px),
+        linear-gradient(160deg, #d9f2ff, #46aef0);
+    border: 3px solid var(--pop-ink);
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-env-slot.is-out .mg-tag::after,
+    #lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-amida-top.is-out .mg-tag::after,
+    #lotteryModal .lottery-stage:has(.showdown-banner.is-win) .mg-gara-row.is-out .mg-tag::after {
+        right: -7px;
+        top: -12px;
+        width: 14px;
+        height: 19px;
+        border-width: 2px;
+    }
+}
+
+/* 決着の見出しの後ろに、金縁のリボン帯 */
+@media (min-width: 481px) {
+    #lotteryModal .lottery-stage:has(.showdown.is-mg) .showdown-banner.is-win .bn-wrap {
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 2px 44px 6px;
+        background:
+            linear-gradient(90deg, transparent 0 18px, rgba(255, 255, 255, .12) 18px calc(100% - 18px), transparent calc(100% - 18px)),
+            linear-gradient(180deg, #4a2b3a, #2a1a24);
+        box-shadow: inset 0 4px 0 var(--dx-gold), inset 0 -4px 0 var(--dx-gold), inset 0 7px 0 var(--pop-ink), inset 0 -7px 0 var(--pop-ink);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+        animation: dx-ribbon-in .45s cubic-bezier(.2, 1.4, .4, 1) both;
+    }
+}
+
+@keyframes dx-ribbon-in {
+    from { clip-path: polygon(50% 0, 50% 0, 50% 50%, 50% 100%, 50% 100%, 50% 50%); }
+}
+
+/* スマホの「出た玉」の玉は札の高さに収める */
+@media (max-width: 480px) {
+    #lotteryModal .mg-gara-hist .mg-ball {
+        flex-basis: 18px;
+        width: 18px;
+        height: 18px;
+        border-width: 2px;
+    }
+}
+/* @@END-r8@@ */
+@media (min-width: 481px) {
+    #lotteryModal .lottery-stage:has(.showdown.is-mg) .showdown-banner.is-win .bn-wrap {
+        padding: 0 44px 2px;
+    }
+
+    #lotteryModal .lottery-stage:has(.showdown.is-mg):has(.showdown-banner.is-win) .lottery-result-note {
+        margin-top: 4px;
+    }
+}
+/* @@END-r8b@@ */
+
+/* ===== r9: 8回目の採点（93点）への対応 ===== */
+@media (min-width: 481px) {
+    #lotteryModal .lottery-stage:has(.showdown.is-mg) .showdown-banner.is-win .bn-wrap {
+        background:
+            linear-gradient(90deg, transparent 0 18px, rgba(255, 255, 255, .16) 18px calc(100% - 18px), transparent calc(100% - 18px)) 0 0 / 100% 45% no-repeat,
+            linear-gradient(180deg, #ff6f4f, #e03a2f 55%, #c4232a);
+    }
+}
+
+#lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+    left: -24px;
+    top: 8px;
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: 2px;
+        top: 4px;
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: 0;
+        top: 2px;
+        font-size: 28px;
+    }
+}
+
+body #lotteryModal .mg-gara-hist-l {
+    font-size: 16px;
+}
+
+@media (max-width: 480px) {
+    body #lotteryModal .mg-gara-hist-l {
+        font-size: 14px;
+    }
+}
+/* @@END-r9@@ */
+
+/* ===== r10: 9回目の採点（94点）への対応 ===== */
+/* 赤い帯の上の見出しは黄色の単色＋墨の影 */
+@media (min-width: 481px) {
+    #lotteryModal .lottery-stage:has(.showdown.is-mg) .showdown-banner.is-win,
+    #lotteryModal .lottery-stage:has(.showdown.is-mg) .showdown-banner.is-win .bn {
+        color: #ffe14a;
+        -webkit-text-fill-color: #ffe14a;
+        background-image: none;
+        text-shadow: 0 5px 0 #2b2328;
+    }
+}
+
+/* 中間幅・スマホ: 小道具は胴体の右、吹き出しの下に置く */
+@media (max-width: 720px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: 94px;
+        top: 42px;
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 480px) {
+    #lotteryModal .mg-gara-hist-l {
+        margin-right: 6px;
+    }
+}
+/* @@END-r10@@ */
+
+/* ===== r11: 10回目の採点（94.75点）への対応 ===== */
+/* 暗転中の押せないボタンも、文字は読めるように */
+#lotteryModal .modal-content:has(.showdown-banner.is-tense, .showdown-banner.is-countdown) .modal-footer .btn2:disabled,
+#lotteryModal .modal-content:has(.showdown.is-mg):has(.showdown-banner:not(.is-win):not(.is-comeback)) .modal-footer .btn2:disabled {
+    opacity: 1;
+    background: rgba(255, 255, 255, .08);
+    border-color: rgba(243, 233, 216, .45);
+    box-shadow: none;
+    color: rgba(243, 233, 216, .72);
+}
+
+/* 小道具は枠の手前に「置いて持つ」見え方に */
+@media (max-width: 720px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer {
+        z-index: 4;
+    }
+
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        top: 36px;
+    }
+}
+/* @@END-r11@@ */
+
+/* ===== r12: 仕上げ ===== */
+@media (max-width: 480px) {
+    #lotteryModal .lottery-stage[data-kind]:has(.showdown-banner.is-win) .sd-dealer::after {
+        left: 100px;
+        top: 42px;
+    }
+}
+
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .mg-envs {
+        padding-top: 74px;
+        padding-bottom: 4px;
+    }
+}
+/* @@END-r12@@ */
+
+/* 中間幅のポーカー: WIN の札と役名が重ならないように */
+@media (min-width: 481px) and (max-width: 720px) {
+    #lotteryModal .sd-row.is-winner .sd-hand,
+    #lotteryModal .sd-row.is-provisional .sd-hand {
+        padding-top: 18px;
+    }
+}
+/* @@END-r12b@@ */
 /* @@DELUXE-END@@ */

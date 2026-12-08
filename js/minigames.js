@@ -84,20 +84,42 @@
     function finale(packet, els, sound, head, sub) {
         const w = packet.winner;
         setBanner(els.banner, 'is-win', [head, w.name]);
+        fitOneLine(els.banner);
         setNote(els.note, w.name + ' が交渉権を獲得！', sub);
         if (ui.revealNote) ui.revealNote(els.note);
         if (sound) S.sfx.win();
         S.confetti(els.stage, 2800, true);
     }
 
-    async function countdown(els, sound, label) {
+    // 決着の見出しはリボン帯の中で1行に収める（PC・中間幅）。入らなければ文字を縮める
+    function fitOneLine(banner) {
+        requestAnimationFrame(() => {
+            const wrap = banner.querySelector('.bn-wrap');
+            if (!wrap) return;
+            wrap.style.whiteSpace = 'nowrap';
+            // PC では帯を幅の約2/3までにして、両脇のキラキラを出す
+            const wide = banner.clientWidth >= 700;
+            const room = banner.clientWidth * (wide ? 0.66 : banner.clientWidth >= 440 ? 0.86 : 1) - 4;
+            const need = wrap.scrollWidth;
+            if (wide) banner.classList.remove('is-wide');
+            if (need <= room) return;
+            const k = room / need;
+            wrap.querySelectorAll('.bn').forEach(c => {
+                c.style.fontSize = Math.max(24, Math.floor(parseFloat(getComputedStyle(c).fontSize) * k)) + 'px';
+            });
+        });
+    }
+
+    async function countdown(els, sound, label, what) {
         setBanner(els.banner, 'is-countdown', label);
         els.stage.classList.add('is-rolling');
         if (sound) S.sfx.drumroll(2.9);
         await wait(900);
+        // 何の数字かは、数字のすぐ上に小さく添える（説明の欄は空けて、数字と重ならないように）
+        els.note.textContent = '';
         for (let n = 3; n >= 1; n--) {
             els.banner.className = 'showdown-banner is-countdown is-digit';
-            els.banner.textContent = String(n);
+            els.banner.innerHTML = (what ? '<span class="cd-cap">' + esc(what) + '</span>' : '') + n;
             if (sound) S.sfx.countdown(3 - n);
             await wait(620);
         }
@@ -150,7 +172,7 @@
         async function open(i, big) {
             const s = slots[i];
             const win = i === wi;
-            s.querySelector('.mg-env-paper b').textContent = win ? '交渉権確定' : 'ざんねん';
+            s.querySelector('.mg-env-paper b').textContent = win ? '当たり' : 'ハズレ';
             s.classList.add('is-open', win ? 'is-win' : 'is-lose');
             if (sound) (win ? S.sfx.made() : S.sfx.flip());
             if (big) flash(els.stage);
@@ -174,7 +196,7 @@
         // 運命の2通
         pair.forEach(i => slots[i].classList.add('is-final'));
         els.note.textContent = '残り 2 通。どちらかに「交渉権確定」';
-        await countdown(els, sound, '運命の2通');
+        await countdown(els, sound, '運命の2通', '開封まで');
         const first = pair[0], second = pair[1];
         slots[first].classList.add('is-focus');
         setBanner(els.banner, 'is-open', [teams[first].name, 'オープン！']);
@@ -192,14 +214,14 @@
         }
         pair.forEach(i => slots[i].classList.remove('is-final'));
         slots.forEach((s, i) => s.classList.toggle('is-out', i !== wi));
-        finale(packet, els, sound, '交渉権確定！', first === wi ? '先に開けた封筒が当たり' : '残った1通が当たり');
+        finale(packet, els, sound, '交渉権確定！', first === wi ? '運命の2通、先に開けた方が当たり' : '運命の2通、最後に残った方が当たり');
     }
 
     /* ============================================================
        あみだくじ
        ============================================================ */
 
-    const AMIDA_LEVELS = 9;
+    const AMIDA_LEVELS = 10;
 
     function amidaEnd(n, rungs, start) {
         let c = start;
@@ -215,18 +237,19 @@
         const winner = teams[Math.floor(Math.random() * teams.length)];
         const wi = teams.indexOf(winner);
         let rungs = [];
-        for (let tries = 0; tries < 50; tries++) {
+        for (let tries = 0; tries < 300; tries++) {
             rungs = [];
             for (let l = 0; l < AMIDA_LEVELS; l++) {
                 for (let c = 0; c < n - 1; c++) {
                     const prev = rungs.some(r => r[0] === l && r[1] === c - 1);
-                    if (!prev && Math.random() < (n === 2 ? 0.5 : 0.38)) rungs.push([l, c]);
+                    const above = rungs.some(r => r[0] === l - 1 && r[1] === c);
+                    if (!prev && !above && Math.random() < (n === 2 ? 0.55 : 0.45)) rungs.push([l, c]);
                 }
             }
             // 隣どうしの線は、どこかで必ず1本はつなぐ
             let ok = true;
             for (let c = 0; c < n - 1; c++) if (!rungs.some(r => r[1] === c)) ok = false;
-            if (ok && rungs.length >= n) break;
+            if (ok && rungs.length >= (n === 2 ? 4 : Math.max(6, 2 * (n - 1)))) break;
         }
         const prize = amidaEnd(n, rungs, wi);
         // たどる順番: 勝者は1番目にしない（すぐ終わらないように）
@@ -240,31 +263,37 @@
         const teams = teamsOf(packet);
         const n = teams.length;
         const wi = winnerIndex(packet);
-        const W = 600, H = 300, M = n <= 2 ? 150 : 60;
-        const xs = teams.map((t, i) => n === 1 ? W / 2 : M + i * (W - 2 * M) / (n - 1));
-        const top = 10, bottom = H - 10;
-        const ly = l => top + (l + 1) * (bottom - top) / (AMIDA_LEVELS + 1);
-
-        let lines = '';
-        xs.forEach(x => { lines += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + bottom + '"/>'; });
-        packet.rungs.forEach(r => {
-            lines += '<line x1="' + xs[r[1]] + '" y1="' + ly(r[0]) + '" x2="' + xs[r[1] + 1] + '" y2="' + ly(r[0]) + '"/>';
-        });
+        // 列の位置は割合で決める（名札・札・線で共通）
+        const MF = n <= 2 ? 0.25 : 0.1;
+        const fx = teams.map((t, i) => n === 1 ? 0.5 : MF + i * (1 - 2 * MF) / (n - 1));
 
         const box = document.createElement('div');
         box.className = 'mg-amida';
         box.style.setProperty('--n', n);
         box.innerHTML =
             '<div class="mg-amida-tops">' + teams.map((t, i) =>
-                '<div class="mg-amida-top" style="left:' + (xs[i] / W * 100) + '%">' + tag(t) + '</div>').join('') + '</div>' +
+                '<div class="mg-amida-top" style="left:' + (fx[i] * 100) + '%">' + tag(t) + '</div>').join('') + '</div>' +
             '<div class="mg-amida-board">' +
-            '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><g class="mg-amida-lines">' + lines + '</g><g class="mg-amida-trace"></g></svg>' +
+            '<svg><g class="mg-amida-lines"></g><g class="mg-amida-trace"></g></svg>' +
             '<span class="mg-amida-pin"></span>' +
             '</div>' +
             '<div class="mg-amida-bots">' + teams.map((t, i) =>
-                '<div class="mg-amida-bot" data-c="' + i + '" style="left:' + (xs[i] / W * 100) + '%"><b>？</b></div>').join('') + '</div>';
+                '<div class="mg-amida-bot" data-c="' + i + '" style="left:' + (fx[i] * 100) + '%"><b>？</b></div>').join('') + '</div>';
         els.board.appendChild(box);
-        // 線は1本ずつ描き上げる
+        const boardEl0 = box.querySelector('.mg-amida-board');
+        const W = Math.max(200, boardEl0.clientWidth || 600), H = Math.max(120, boardEl0.clientHeight || 220);
+        const xs = fx.map(f => f * W);
+        const top = 12, bottom = H - 12;
+        const ly = l => top + (l + 1) * (bottom - top) / (AMIDA_LEVELS + 1);
+        let lines = '';
+        xs.forEach(x => { lines += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + bottom + '"/>'; });
+        packet.rungs.forEach(r => {
+            lines += '<line x1="' + xs[r[1]] + '" y1="' + ly(r[0]) + '" x2="' + xs[r[1] + 1] + '" y2="' + ly(r[0]) + '"/>';
+        });
+        const svg0 = box.querySelector('svg');
+        svg0.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        svg0.setAttribute('preserveAspectRatio', 'none');
+        box.querySelector('.mg-amida-lines').innerHTML = lines;
         els.note.textContent = 'あみだを描きます…';
         box.classList.add('is-in');
         if (sound) S.sfx.deal();
@@ -290,9 +319,17 @@
         async function trace(i) {
             const { pts, end } = pathFor(i);
             const team = teams[i];
-            const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-            poly.setAttribute('points', pts.map(p => p.join(',')).join(' '));
-            poly.style.stroke = color(team);
+            const NS = 'http://www.w3.org/2000/svg';
+            const poly = document.createElementNS(NS, 'g');
+            poly.setAttribute('class', 'mg-amida-path');
+            const casing = document.createElementNS(NS, 'polyline');
+            casing.setAttribute('class', 'mg-amida-case');
+            const line = document.createElementNS(NS, 'polyline');
+            line.setAttribute('class', 'mg-amida-ink');
+            [casing, line].forEach(p => p.setAttribute('points', pts.map(q => q.join(',')).join(' ')));
+            line.style.stroke = color(team);
+            poly.appendChild(casing);
+            poly.appendChild(line);
             traceG.appendChild(poly);
             // 長さ（viewBox の単位）
             let len = 0;
@@ -301,9 +338,11 @@
                 const d = Math.abs(pts[k][0] - pts[k - 1][0]) + Math.abs(pts[k][1] - pts[k - 1][1]);
                 seg.push(d); len += d;
             }
-            poly.setAttribute('pathLength', String(len));
-            poly.style.strokeDasharray = len;
-            poly.style.strokeDashoffset = len;
+            [casing, line].forEach(p => {
+                p.setAttribute('pathLength', String(len));
+                p.style.strokeDasharray = len;
+                p.style.strokeDashoffset = len;
+            });
             pin.style.setProperty('--team-color', color(team));
             pin.innerHTML = avatar(team);
             pin.classList.add('on');
@@ -314,7 +353,7 @@
                 (function frame(now) {
                     const u = Math.min(1, (now - t0) / dur);
                     const d = u * len;
-                    poly.style.strokeDashoffset = String(len - d);
+                    casing.style.strokeDashoffset = line.style.strokeDashoffset = String(len - d);
                     let acc = 0, k = 0;
                     while (k < seg.length - 1 && acc + seg[k] < d) { acc += seg[k]; k++; }
                     const f = seg[k] ? (d - acc) / seg[k] : 1;
@@ -327,7 +366,8 @@
                 })(t0);
             });
             pin.classList.remove('on');
-            return end;
+            [casing, line].forEach(p => { p.style.strokeDasharray = 'none'; });
+            return { end, poly };
         }
 
         const order = packet.order;
@@ -337,11 +377,14 @@
             setBanner(els.banner, 'is-tense', [teams[i].name, 'の線をたどる…']);
             els.note.textContent = last ? '最後の1本' : (k + 1) + ' 本目';
             box.querySelectorAll('.mg-amida-top')[i].classList.add('is-focus');
-            const end = await trace(i);
+            const { end, poly } = await trace(i);
             box.querySelectorAll('.mg-amida-top')[i].classList.remove('is-focus');
             const bot = box.querySelector('.mg-amida-bot[data-c="' + end + '"]');
             bot.style.setProperty('--team-color', color(teams[i]));
             if (i === wi) {
+                poly.classList.add('is-win');
+                traceG.appendChild(poly);
+                box.classList.add('is-done');
                 bot.classList.add('is-hit');
                 bot.querySelector('b').textContent = '当たり';
                 box.querySelectorAll('.mg-amida-top')[i].classList.add('is-win');
@@ -350,6 +393,7 @@
             }
             bot.classList.add('is-miss');
             bot.querySelector('b').textContent = 'ハズレ';
+            poly.classList.add('is-out');
             box.querySelectorAll('.mg-amida-top')[i].classList.add('is-out');
             if (sound) S.sfx.lose();
             await wait(700);
@@ -407,10 +451,19 @@
             '<div class="mg-gara-legend">' +
             '<div class="mg-gara-rule"><span class="mg-ball is-white"></span>白玉はもう一回</div>' +
             teams.map((t, i) => '<div class="mg-gara-row" data-i="' + i + '"><span class="mg-ball" style="--ball:' + color(t) + '"></span>' + tag(t) + '</div>').join('') +
+            '<div class="mg-gara-hist"><span class="mg-gara-hist-l">出た玉</span></div>' +
             '</div>';
         els.board.appendChild(box);
         const ball = box.querySelector('.mg-gara-ball');
         const rows = Array.from(box.querySelectorAll('.mg-gara-row'));
+        const hist = box.querySelector('.mg-gara-hist');
+        function record(entry) {
+            const b = document.createElement('span');
+            b.className = 'mg-ball' + (entry.type === 'white' ? ' is-white' : '') + (entry.type === 'fake' ? ' is-void' : '') + (entry.type === 'win' ? ' is-hit' : '');
+            if (entry.type !== 'white') b.style.setProperty('--ball', color(teams[entry.team]));
+            hist.appendChild(b);
+            hist.classList.add('on');
+        }
         els.note.textContent = '自分の色の玉が出たら勝ち';
         await wait(900);
 
@@ -418,6 +471,7 @@
             ball.className = 'mg-gara-ball';
             ball.style.removeProperty('--ball');
             ball.textContent = '';
+            box.querySelectorAll('.mg-gara-poro').forEach(e => e.remove());
             box.classList.remove('is-spinning');
             void box.offsetWidth;
             box.classList.add('is-spinning');
@@ -437,6 +491,7 @@
             }
             if (sound) S.sfx.flip();
             await wait(900);
+            record(entry);
         }
 
         const seq = packet.seq;
@@ -444,7 +499,7 @@
             const e = seq[k];
             const isLast = k === seq.length - 1;
             if (isLast && seq.length > 1) {
-                await countdown(els, sound, '次の玉は…');
+                await countdown(els, sound, '次の玉は…', '玉が出るまで');
             } else {
                 setBanner(els.banner, 'is-tense', [(k + 1) + '回目', 'ガラガラ…']);
             }
@@ -461,6 +516,10 @@
                 els.note.textContent = '…と思ったら、受け皿から転がって…';
                 await wait(1100);
                 ball.classList.add('is-drop');
+                const poro = document.createElement('span');
+                poro.className = 'mg-gara-poro';
+                poro.textContent = 'ポロッ';
+                box.querySelector('.mg-gara-machine').appendChild(poro);
                 if (sound) S.sfx.objection();
                 setBanner(els.banner, 'is-objection', ['落ちたー！', 'ノーカウント']);
                 els.note.textContent = '受け皿に残らなかったのでノーカウント';
@@ -516,8 +575,9 @@
         const pole = box.querySelector('.mg-flag-pole');
 
         // スタート位置（下に横並び）と旗の位置（上の中央）
-        const sx = i => n === 1 ? 50 : 12 + i * 76 / (n - 1);
-        const flagX = 50, flagY = 16, startY = 86;
+        const SM = n <= 3 ? (box.clientWidth < 420 ? 16 : 18) : 12;
+        const sx = i => n === 1 ? 50 : SM + i * (100 - 2 * SM) / (n - 1);
+        const flagX = 50, flagY = 26, startY = 82;
         function place(i, x, y) {
             cats[i].style.left = x + '%';
             cats[i].style.top = y + '%';
@@ -538,6 +598,13 @@
         setBanner(els.banner, 'is-tense', ['走れー！']);
         els.note.textContent = '';
 
+        // 狭い画面では名札を頭の上に出して避けるので、段差はつけない
+        const narrow = box.clientWidth < 420;
+        const stag = narrow ? 0 : 12;
+        // 狭い画面: 旗の真下を走るネコ以外の名札を頭の上に出す（旗の竿とも重ならない）
+        if (narrow) cats.forEach((c, i) => c.classList.toggle('tag-up', n >= 5 && i % 2 === 1));
+        // 狭い画面では、旗に向かうふたりの間を広くあけ、ほかのネコは自分のレーンからあまり出ない
+        const gapX = narrow ? 34 : 14, pull = narrow ? 0 : 0.5;
         const dur = 3600;
         const t0 = performance.now();
         let lastPose = -1;
@@ -551,8 +618,12 @@
                     const k = Math.min(1, Math.pow(u, st));
                     const wob = Math.sin(u * 9 + packet.phase[i]) * 0.035 * (1 - u);
                     const p = Math.max(0, Math.min(1, k * packet.reach[i] + wob));
-                    const x = sx(i) + (flagX - sx(i)) * p * (i === wi || i === rival ? 1 : 0.85);
-                    const y = startY + (flagY + 6 - startY) * p;
+                    // 旗に向かうふたりは、飛びつくまでは少し離れて走る（名札が重ならないように）
+                    const fin = i === wi || i === rival;
+                    const side = sx(i) < flagX - 1 ? -1 : sx(i) > flagX + 1 ? 1 : 0;
+                    const tx = fin ? flagX + side * (u > 0.86 ? 4 : gapX) : sx(i) + (flagX - sx(i)) * pull;
+                    const x = sx(i) + (tx - sx(i)) * p;
+                    const y = startY + (flagY + 6 - startY) * p + (n >= 3 && i % 2 ? stag : 0);
                     place(i, x, y);
                     if (step !== lastPose) {
                         const body = c.querySelector('.mg-flag-body');
@@ -561,6 +632,14 @@
                     }
                 });
                 if (step !== lastPose) { lastPose = step; if (sound && u < 0.85) S.sfx.deal(); }
+                if (u > 0.2 && u < 0.86) {
+                    let lead = 0, best = -1;
+                    cats.forEach((c, i) => { const v = Math.min(1, Math.pow(u, packet.start[i])) * packet.reach[i]; if (v > best) { best = v; lead = i; } });
+                    const msg = teams[lead].name + ' が先行！';
+                    if (els.note.textContent !== msg) els.note.textContent = msg;
+                } else if (u >= 0.86 && els.note.textContent.indexOf('先行') >= 0) {
+                    els.note.textContent = '同時に飛びついた！';
+                }
                 if (u > 0.86 && !box.classList.contains('is-dive')) {
                     box.classList.add('is-dive');
                     setBanner(els.banner, 'is-countdown', ['飛びついたー！']);
@@ -573,7 +652,7 @@
         box.classList.add('is-dust');
         if (sound) S.sfx.slam(3);
         els.note.textContent = '砂煙で見えない…！ 旗を取ったのは…';
-        await countdown(els, sound, '砂煙で見えない…');
+        await countdown(els, sound, '砂煙で見えない…', '砂煙が晴れるまで');
         box.classList.remove('is-dust');
         box.classList.add('is-clear');
         cats.forEach((c, i) => {
@@ -583,12 +662,13 @@
             c.classList.toggle('is-out', i !== wi);
         });
         // 旗は勝者の手に。ライバルは旗の横で目を回し、ほかのネコは少し手前で止まる
-        place(wi, flagX, flagY + 8);
-        if (rival >= 0) place(rival, flagX + (sx(rival) < flagX ? -16 : 16), flagY + 22);
-        cats.forEach((c, i) => {
-            if (i === wi || i === rival) return;
-            // 自分のレーンの少し先で止まる（重ならないよう、高さを交互にずらす）
-            place(i, sx(i), 66 + (i % 2) * 12);
+        place(wi, flagX, flagY + 14);
+        // ほかのネコは下の段に等間隔で並べる（名札が重ならないよう、多いときは高さを互い違いに）
+        const others = teams.map((t, i) => i).filter(i => i !== wi).sort((a, b) => sx(a) - sx(b));
+        const m = others.length;
+        others.forEach((i, k) => {
+            const x = m === 1 ? (sx(i) < flagX ? 24 : 76) : 10 + (k + 0.5) * 80 / m;
+            place(i, x, 74 + (m > 2 ? (k % 2) * 10 : 6));
         });
         pole.classList.add('is-taken');
         setBanner(els.banner, 'is-open', [teams[wi].name, 'が旗を取った！']);

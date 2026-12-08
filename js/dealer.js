@@ -18,6 +18,29 @@
         comeback: ['大逆転にゃ！', 'ひっくり返ったにゃ！']
     };
 
+    // ポーカー以外の抽選では、その種目に合わせたセリフに差し替える
+    const KIND_LINES = {
+        envelope: {
+            sit: ['封筒を選ぶにゃ'], deal: ['封筒を配るにゃ', 'どの封筒にゃ…'],
+            watch: ['どの封筒にゃ…', '中身が気になるにゃ…', 'ドキドキにゃ…'], open: ['開けるにゃ！', 'オープンにゃ！'],
+            win: ['当たりの封筒にゃ！', '交渉権確定にゃ！']
+        },
+        amida: {
+            sit: ['あみだにゃ'], deal: ['線を引いたにゃ', 'どこにつながるにゃ'],
+            watch: ['どこに行くにゃ…', 'たどるにゃ…', 'その先は…にゃ'], open: ['着いたにゃ！'],
+            win: ['つながったにゃ！', '当たりにゃ！']
+        },
+        garapon: {
+            sit: ['ガラガラにゃ'], deal: ['回すにゃ！', 'ガラガラにゃ〜'],
+            watch: ['何色が出るにゃ…', 'ガラガラにゃ〜', 'まわせまわせにゃ'], open: ['出たにゃ！'], win: ['カランカラン♪にゃ！', '大当たりにゃ！'],
+            shock: ['落ちたにゃ！？', 'ころがったにゃ！？']
+        },
+        flag: {
+            sit: ['よーい…にゃ'], deal: ['うつぶせにゃ', 'よーい…にゃ'],
+            watch: ['どっちにゃ…', 'がんばれにゃ！', 'いい勝負にゃ…'], open: ['取ったにゃ！'], win: ['旗ゲットにゃ！', 'ナイスダイブにゃ！']
+        }
+    };
+
     function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
     function setup(modal) {
@@ -77,7 +100,7 @@
             if (/is-open/.test(b)) return 'open';
             if (/is-countdown/.test(b)) return 'crouch';
             if (/is-tense/.test(b)) return 'watch';
-            if (board.querySelector('.sd-row')) return 'deal';
+            if (board.querySelector('.sd-row, .mg-envs, .mg-amida, .mg-gara, .mg-flag')) return 'deal';
             return 'sit';
         }
 
@@ -86,7 +109,10 @@
             if (next === scene) return;
             scene = next;
             setPose(next === 'comeback' ? 'win' : next);
-            say(pick(LINES[next] || ['']), next === 'win' || next === 'comeback');
+            const kl = KIND_LINES[stage.dataset.kind] || {};
+            // ポーカー以外は演出の切り替わりが速いので、見守りのセリフは出したままにする
+            const isMg = !!KIND_LINES[stage.dataset.kind];
+            say(pick(kl[next] || LINES[next] || ['']), next === 'win' || next === 'comeback' || (isMg && next === 'watch'));
             if (next === 'sit') idleBlink();
         }
 

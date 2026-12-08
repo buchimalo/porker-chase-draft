@@ -1166,6 +1166,7 @@
         document.getElementById('showdown-banner').className = 'showdown-banner';
         document.getElementById('showdown-banner').textContent = '';
         renderLotteryKinds();
+        showKindPicker(true);
         document.getElementById('btn-spin').textContent = '勝負！';
         document.getElementById('btn-spin').disabled = false;
         document.getElementById('btn-apply-lottery').disabled = true;
@@ -1195,6 +1196,7 @@
             if (!btn || !lotteryCtx || lotteryCtx.running) return;
             lotteryCtx.kind = btn.dataset.kind;
             renderLotteryKinds();
+            if (lotteryCtx.winner) document.getElementById('btn-spin').textContent = '勝負！';
         };
         const info = kindInfo(lotteryCtx.kind);
         const title = document.querySelector('#lotteryModal .modal-title');
@@ -1206,6 +1208,18 @@
                 (lotteryCtx.isRl ? '（勝った1チームだけがルーレットを回せます）' : '');
         }
     }
+
+    // 種目のタブは勝負の前だけ出す。演出中と決着後は隠し、「種目を変える」で開き直す
+    function showKindPicker(on) {
+        const box = document.getElementById('lottery-kinds');
+        const change = document.getElementById('btn-change-kind');
+        if (box) box.classList.toggle('is-hidden', !on);
+        if (change) change.hidden = on || !lotteryCtx || !lotteryCtx.winner;
+    }
+
+    document.addEventListener('click', e => {
+        if (e.target.closest('#btn-change-kind') && lotteryCtx && !lotteryCtx.running) showKindPicker(true);
+    });
 
     /* ---------- ポーカー勝負の演出 ---------- */
 
@@ -1286,6 +1300,10 @@
 
         const kinds = document.getElementById('lottery-kinds');
         if (kinds) kinds.classList.add('is-locked');
+        lotteryCtx.winner = null;
+        showKindPicker(false);
+        const change = document.getElementById('btn-change-kind');
+        if (change) change.hidden = true;
         const packet = Showdown.deal(lotteryCtx.teams, { dramaChance: 0.35, kind: lotteryCtx.kind });
         lotteryCtx.winner = packet.winner;
         lotteryCtx.packet = packet;
@@ -1298,6 +1316,7 @@
         spinBtn.textContent = lotteryCtx.kind === 'poker' ? '配り直す' : 'もう一回';
         lotteryCtx.running = false;
         if (kinds) kinds.classList.remove('is-locked');
+        showKindPicker(false);
     }
 
     function applyLottery() {
