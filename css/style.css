@@ -3198,3 +3198,9 @@ table.tbl tbody tr:hover .round-cell.is-repeat {
     background: #f5f5f5;
     border-color: var(--amber);
 }
+
+/* 過去の結果 — 回の切り替え */
+.season-picker {
+    margin: 0 0 16px;
+    flex-wrap: wrap;
+}

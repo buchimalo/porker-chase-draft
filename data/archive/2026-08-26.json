@@ -1,0 +1,554 @@
+{
+ "id": "2026-08-26",
+ "title": "2026/08/26 のドラフト",
+ "date": "2026-08-26",
+ "draft": {
+  "teams": {
+   "team1": {
+    "color": "#e00000",
+    "icon": "images/teams/team1.jpg",
+    "id": "team1",
+    "name": "ぶちまろ",
+    "order": 4
+   },
+   "team2": {
+    "color": "#e9f726",
+    "icon": "images/teams/team2.jpg",
+    "id": "team2",
+    "name": "ひつじ(17)",
+    "order": 2
+   },
+   "team3": {
+    "color": "#009e5a",
+    "icon": "images/teams/team3.jpg",
+    "id": "team3",
+    "name": "ハムの人",
+    "order": 1
+   },
+   "team4": {
+    "color": "#571aff",
+    "icon": "images/teams/team4.jpg",
+    "id": "team4",
+    "name": "チェス",
+    "order": 5
+   },
+   "team5": {
+    "color": "#ff990a",
+    "icon": "images/teams/team5.jpg",
+    "id": "team5",
+    "name": "欧米か",
+    "order": 3
+   }
+  },
+  "players": "もっちぃ\nカレーCook\nムロボ斎藤\n2236\nアントラセン\nのぞみん\nダリア\n水無月遊夢\nかつぶし\nまっちゃらて\nきをする\nみかん\nロールプレイヤー\n漬けいくら\nAL-alpha\nたっく\nドナルド\nぷぅ\n②⑦ラブ道⑤③\nぴしゃーちゃ\n#てっちゃん！\nミジュマル\nおお@もぎたて\nEightOne81\nNoraDDR\nたぬぴょん\nあろ\nMOCHA_Y\nMakoto\nつかぴょん\nしんや\nAハイは降りろ\nぽそかそ\nルーレット①\nルーレット②",
+  "roulette": "おでんラーメン\nタチコマ\nてぃくす\nロッテアイマスファン\n転売ヤー\n田中ほむら\nNIHONJIN",
+  "settings": {
+   "totalRounds": 7
+  },
+  "nominations": {
+   "round1": {
+    "team1": {
+     "playerName": "EightOne81",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787754009127
+    },
+    "team2": {
+     "playerName": "ロールプレイヤー",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787753873855
+    },
+    "team3": {
+     "attempts": [
+      {
+       "playerName": "ロールプレイヤー",
+       "status": "lost_lottery",
+       "timestamp": 1787753818402
+      }
+     ],
+     "playerName": "ダリア",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787754389332
+    },
+    "team4": {
+     "playerName": "のぞみん",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787754048285
+    },
+    "team5": {
+     "playerName": "ムロボ斎藤",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787753946039
+    }
+   },
+   "round2": {
+    "team1": {
+     "playerName": "もっちぃ",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787754552500
+    },
+    "team2": {
+     "playerName": "ドナルド",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787754646668
+    },
+    "team3": {
+     "attempts": [
+      {
+       "playerName": "ドナルド",
+       "status": "lost_lottery",
+       "timestamp": 1787754700953
+      }
+     ],
+     "playerName": "たぬぴょん",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787754931085
+    },
+    "team4": {
+     "playerName": "カレーCook",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787754481779
+    },
+    "team5": {
+     "playerName": "NIHONJIN",
+     "rouletteSlot": "ルーレット①",
+     "rouletteWon": true,
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787754871266
+    }
+   },
+   "round3": {
+    "team1": {
+     "playerName": "タチコマ",
+     "rouletteSlot": "ルーレット②",
+     "rouletteWon": true,
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787755320758
+    },
+    "team2": {
+     "playerName": "AL-alpha",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787755026306
+    },
+    "team3": {
+     "playerName": "漬けいくら",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787754990745
+    },
+    "team4": {
+     "playerName": "アントラセン",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787755166637
+    },
+    "team5": {
+     "attempts": [
+      {
+       "playerName": "ルーレット②",
+       "status": "lost_lottery",
+       "timestamp": 1787755096524
+      }
+     ],
+     "playerName": "ぽそかそ",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787755370362
+    }
+   },
+   "round4": {
+    "team1": {
+     "playerName": "おお@もぎたて",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787755496395
+    },
+    "team2": {
+     "playerName": "ぷぅ",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787755568954
+    },
+    "team3": {
+     "attempts": [
+      {
+       "playerName": "ぷぅ",
+       "status": "lost_lottery",
+       "timestamp": 1787755619986
+      }
+     ],
+     "playerName": "ミジュマル",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787755873000
+    },
+    "team4": {
+     "attempts": [
+      {
+       "playerName": "#てっちゃん！",
+       "status": "lost_lottery",
+       "timestamp": 1787755436951
+      }
+     ],
+     "playerName": "かつぶし",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787755827966
+    },
+    "team5": {
+     "playerName": "#てっちゃん！",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787755539128
+    }
+   },
+   "round5": {
+    "team1": {
+     "playerName": "ぴしゃーちゃ",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787756089799
+    },
+    "team2": {
+     "attempts": [
+      {
+       "playerName": "ぴしゃーちゃ",
+       "status": "lost_lottery",
+       "timestamp": 1787755999109
+      }
+     ],
+     "playerName": "②⑦ラブ道⑤③",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787756322573
+    },
+    "team3": {
+     "playerName": "NoraDDR",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787755952651
+    },
+    "team4": {
+     "attempts": [
+      {
+       "playerName": "ぴしゃーちゃ",
+       "status": "lost_lottery",
+       "timestamp": 1787756172180
+      }
+     ],
+     "playerName": "しんや",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787756371775
+    },
+    "team5": {
+     "playerName": "きをする",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787756052299
+    }
+   },
+   "round6": {
+    "team1": {
+     "playerName": "あろ",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787756590104
+    },
+    "team2": {
+     "playerName": "水無月遊夢",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787756677839
+    },
+    "team3": {
+     "playerName": "みかん",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787756791558
+    },
+    "team4": {
+     "playerName": "2236",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787756536447
+    },
+    "team5": {
+     "attempts": [
+      {
+       "playerName": "あろ",
+       "status": "lost_lottery",
+       "timestamp": 1787756634431
+      }
+     ],
+     "playerName": "MOCHA_Y",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787756894808
+    }
+   },
+   "round7": {
+    "team1": {
+     "playerName": "Makoto",
+     "status": "confirmed",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787757274342
+    },
+    "team2": {
+     "attempts": [
+      {
+       "playerName": "まっちゃらて",
+       "status": "lost_lottery",
+       "timestamp": 1787757079821
+      }
+     ],
+     "playerName": "たっく",
+     "status": "confirmed",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787757542738
+    },
+    "team3": {
+     "attempts": [
+      {
+       "playerName": "Aハイは降りろ",
+       "status": "lost_lottery",
+       "timestamp": 1787757012373
+      }
+     ],
+     "playerName": "つかぴょん",
+     "status": "confirmed",
+     "teamName": "ハムの人",
+     "timestamp": 1787757477321
+    },
+    "team4": {
+     "playerName": "まっちゃらて",
+     "status": "confirmed",
+     "teamName": "チェス",
+     "timestamp": 1787757368688
+    },
+    "team5": {
+     "playerName": "Aハイは降りろ",
+     "status": "confirmed",
+     "teamName": "欧米か",
+     "timestamp": 1787757194905
+    }
+   }
+  },
+  "lottery": {
+   "round1": {
+    "ロールプレイヤー": {
+     "loserTeamNames": [
+      "ハムの人"
+     ],
+     "playerName": "ロールプレイヤー",
+     "timestamp": 1787754324200,
+     "winnerTeamId": "team2",
+     "winnerTeamName": "ひつじ(17)"
+    }
+   },
+   "round2": {
+    "ドナルド": {
+     "loserTeamNames": [
+      "ハムの人"
+     ],
+     "playerName": "ドナルド",
+     "timestamp": 1787754814517,
+     "winnerTeamId": "team2",
+     "winnerTeamName": "ひつじ(17)"
+    }
+   },
+   "round3": {
+    "ルーレット②": {
+     "loserTeamNames": [
+      "欧米か"
+     ],
+     "playerName": "ルーレット②",
+     "timestamp": 1787755268450,
+     "winnerTeamId": "team1",
+     "winnerTeamName": "ぶちまろ"
+    }
+   },
+   "round4": {
+    "_てっちゃん!": {
+     "loserTeamNames": [
+      "チェス"
+     ],
+     "playerName": "#てっちゃん！",
+     "timestamp": 1787755746668,
+     "winnerTeamId": "team5",
+     "winnerTeamName": "欧米か"
+    },
+    "ぷぅ": {
+     "loserTeamNames": [
+      "ハムの人"
+     ],
+     "playerName": "ぷぅ",
+     "timestamp": 1787755815987,
+     "winnerTeamId": "team2",
+     "winnerTeamName": "ひつじ(17)"
+    }
+   },
+   "round5": {
+    "ぴしゃーちゃ": {
+     "loserTeamNames": [
+      "ひつじ(17)",
+      "チェス"
+     ],
+     "playerName": "ぴしゃーちゃ",
+     "timestamp": 1787756313993,
+     "winnerTeamId": "team1",
+     "winnerTeamName": "ぶちまろ"
+    }
+   },
+   "round6": {
+    "あろ": {
+     "loserTeamNames": [
+      "欧米か"
+     ],
+     "playerName": "あろ",
+     "timestamp": 1787756888434,
+     "winnerTeamId": "team1",
+     "winnerTeamName": "ぶちまろ"
+    }
+   },
+   "round7": {
+    "aハイは降りろ": {
+     "loserTeamNames": [
+      "ハムの人"
+     ],
+     "playerName": "Aハイは降りろ",
+     "timestamp": 1787757462234,
+     "winnerTeamId": "team5",
+     "winnerTeamName": "欧米か"
+    },
+    "まっちゃらて": {
+     "loserTeamNames": [
+      "ひつじ(17)"
+     ],
+     "playerName": "まっちゃらて",
+     "timestamp": 1787757520079,
+     "winnerTeamId": "team4",
+     "winnerTeamName": "チェス"
+    }
+   }
+  },
+  "rouletteLog": {
+   "round1": {
+    "team1": {
+     "candidates": [
+      "ｄふぁ"
+     ],
+     "playerName": "ｄふぁ",
+     "slot": "ルーレット②",
+     "teamId": "team1",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787708808529
+    },
+    "team2": {
+     "candidates": [
+      "あＤ",
+      "ｄふぁ"
+     ],
+     "playerName": "あＤ",
+     "slot": "ルーレット①",
+     "teamId": "team2",
+     "teamName": "ひつじ(17)",
+     "timestamp": 1787710853945
+    },
+    "team3": {
+     "candidates": [
+      "おでんラーメン",
+      "タチコマ",
+      "てぃくす",
+      "ロッテアイマスファン",
+      "転売ヤー",
+      "田中ほむら",
+      "NIHONJIN"
+     ],
+     "playerName": "てぃくす",
+     "slot": "ルーレット①",
+     "teamId": "team3",
+     "teamName": "ハムの人",
+     "timestamp": 1787740287450
+    },
+    "team4": {
+     "candidates": [
+      "おでんラーメン",
+      "タチコマ",
+      "ロッテアイマスファン",
+      "転売ヤー",
+      "田中ほむら",
+      "NIHONJIN"
+     ],
+     "playerName": "田中ほむら",
+     "slot": "ルーレット②",
+     "teamId": "team4",
+     "teamName": "チェス",
+     "timestamp": 1787740721114
+    },
+    "team5": {
+     "candidates": [
+      "おでんラーメン",
+      "タチコマ",
+      "てぃくす",
+      "ロッテアイマスファン",
+      "転売ヤー",
+      "田中ほむら",
+      "NIHONJIN"
+     ],
+     "playerName": "てぃくす",
+     "slot": "ルーレット①",
+     "teamId": "team5",
+     "teamName": "欧米か",
+     "timestamp": 1787749027592
+    }
+   },
+   "round2": {
+    "team5": {
+     "candidates": [
+      "おでんラーメン",
+      "タチコマ",
+      "てぃくす",
+      "ロッテアイマスファン",
+      "転売ヤー",
+      "田中ほむら",
+      "NIHONJIN"
+     ],
+     "playerName": "NIHONJIN",
+     "slot": "ルーレット①",
+     "teamId": "team5",
+     "teamName": "欧米か",
+     "timestamp": 1787754871266
+    }
+   },
+   "round3": {
+    "team1": {
+     "candidates": [
+      "おでんラーメン",
+      "タチコマ",
+      "てぃくす",
+      "ロッテアイマスファン",
+      "転売ヤー",
+      "田中ほむら"
+     ],
+     "playerName": "タチコマ",
+     "slot": "ルーレット②",
+     "teamId": "team1",
+     "teamName": "ぶちまろ",
+     "timestamp": 1787755320758
+    }
+   }
+  }
+ }
+}

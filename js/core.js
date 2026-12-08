@@ -716,6 +716,8 @@
     function loginGate() {
         // 配信オーバーレイと、視聴者に配る観戦モードは読み取りだけなので通す
         if (param('obs') === '1' || param('view') === '1') return;
+        // 過去の結果など、誰でも見られるページ（<body data-public="1">）も通す
+        if (document.body && document.body.dataset.public === '1') return;
         if (!authAvailable()) return;   // 練習モードなど
 
         const auth = firebase.auth();

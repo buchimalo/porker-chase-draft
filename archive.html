@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a100d">
+    <title>ポカチェ ドラフト会議 | 過去の結果</title>
+    <link rel="icon" href="images/favicon.png">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+</head>
+
+<body data-public="1">
+    <div class="app">
+
+        <header class="topbar">
+            <div class="brand">
+                <img class="brand-logo" src="images/logo.png" alt="POKER CHASE">
+                <div class="brand-text">
+                    <h1 class="brand-title">過去のドラフト結果</h1>
+                    <p class="brand-sub" id="subtitle">読み込み中…</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions no-obs" style="margin-left:auto">
+                <div class="seg" id="view-toggle">
+                    <button data-view="grid" class="active">カード</button>
+                    <button data-view="matrix">一覧表</button>
+                </div>
+                <button class="btn2" id="btn-download-text">テキストで保存</button>
+                <button class="btn2" id="btn-print">印刷 / PDF</button>
+                <a class="btn2" href="index.html">今回のボードへ</a>
+            </div>
+        </header>
+
+        <div class="seg season-picker hide" id="season-picker"></div>
+
+        <section class="panel">
+            <div class="panel-body">
+                <div id="results-container"></div>
+            </div>
+        </section>
+
+        <section class="panel no-obs hide" id="lottery-panel">
+            <div class="panel-head">
+                <h2 class="panel-title">抽選の記録</h2>
+            </div>
+            <div class="panel-body" id="lottery-log"></div>
+        </section>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/archive.js"></script>
+</body>
+
+</html>
