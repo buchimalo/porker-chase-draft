@@ -221,14 +221,30 @@
         return bgmEl;
     }
 
+    // 本番の再生中かどうか。許可取りや前回の後始末が、鳴っている曲を止めないようにする
+    let bgmLive = false;
+    let fadeTimer = null;
+    let fadeIv = null;
+
+    function cancelFade() {
+        clearTimeout(fadeTimer);
+        clearInterval(fadeIv);
+        fadeTimer = null;
+        fadeIv = null;
+    }
+
     // スマホは操作の中で一度鳴らした音源しか再生できない。最初のタップで許可を取る。
     // iOS は volume を無視するので muted で消す（showdown.js と同じやり方）
     function primeBgm() {
         const el = bgm();
-        if (!el || !el.paused) return;
+        if (!el || !el.paused || bgmLive) return;
         let restored = false;
         const restore = () => { if (restored) return; restored = true; el.muted = false; };
-        const done = () => { try { el.pause(); el.currentTime = 0; } catch (e) { /* 無視 */ } restore(); };
+        const done = () => {
+            // 許可を取っているあいだにレースが始まったら、その曲は止めない
+            if (!bgmLive) { try { el.pause(); el.currentTime = 0; } catch (e) { /* 無視 */ } }
+            restore();
+        };
         el.muted = true;
         setTimeout(done, 1000);
         try {
@@ -250,6 +266,9 @@
         return new Promise(resolve => {
             const el = on ? bgm() : null;
             if (!el) { resolve(null); return; }
+            // 前回の後始末（フェードアウト）が残っていたら取り消す
+            cancelFade();
+            bgmLive = true;
             let done = false;
             const fin = () => {
                 if (done) return;
@@ -259,6 +278,7 @@
             };
             try {
                 el.muted = false;
+                el.volume = 1;
                 el.currentTime = 0;
                 el.addEventListener('playing', fin);
                 setTimeout(fin, 1200);        // 鳴らなくても先へ進む
@@ -268,20 +288,30 @@
         });
     }
 
-    function stopBgm(delay) {
-        if (!bgmEl) return;
-        setTimeout(() => {
-            const base = bgmEl.volume;
-            let step = 0;
-            const iv = setInterval(() => {
-                step++;
-                try { bgmEl.volume = Math.max(0, base * (1 - step / 12)); } catch (e) { /* 無視 */ }
-                if (step >= 12) {
-                    clearInterval(iv);
-                    try { bgmEl.pause(); bgmEl.currentTime = 0; bgmEl.volume = base; } catch (e) { /* 無視 */ }
-                }
-            }, 90);
-        }, delay || 0);
+    // 曲は最後まで鳴らす（決めのあとの締めまで含めて1曲）。
+    // 終わったら「本番中」を解除するだけ
+    function watchBgmEnd() {
+        const el = bgmEl;
+        if (!el || el.__endWatched) return;
+        el.__endWatched = true;
+        el.addEventListener('ended', () => { bgmLive = false; });
+        el.addEventListener('pause', () => { if (el.ended || el.currentTime === 0) bgmLive = false; });
+    }
+
+    // 途中で止めたいとき用（モーダルを閉じた等）。少しだけフェードする
+    function stopBgm() {
+        if (!bgmEl || bgmEl.paused) { bgmLive = false; return; }
+        cancelFade();
+        let step = 0;
+        fadeIv = setInterval(() => {
+            step++;
+            try { bgmEl.volume = Math.max(0, 1 - step / 8); } catch (e) { /* 無視 */ }
+            if (step >= 8) {
+                cancelFade();
+                try { bgmEl.pause(); bgmEl.currentTime = 0; bgmEl.volume = 1; } catch (e) { /* 無視 */ }
+                bgmLive = false;
+            }
+        }, 60);
     }
 
     /* ============================================================
@@ -696,7 +726,7 @@
             showCount(st, '');
             layout(host, FINISH_MS, performance.now());
             showResult(st);
-            stopBgm(1400);
+            watchBgmEnd();
         };
 
         if (reduce) { finish(); return Promise.resolve(); }
@@ -768,6 +798,7 @@
         spin,
         highlight,
         dealerSvg,
+        stopBgm,
         SEG_COLORS: COLORS,
         FINISH_MS
     };
