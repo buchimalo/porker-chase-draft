@@ -342,29 +342,55 @@
         const losers = [];
         for (let i = 0; i < n; i++) if (i !== w) losers.push(i);
 
+        // 「終盤にダッシュしたネコが勝つ」と読まれないよう、
+        // 負けネコにも終盤ダッシュをさせ、勝者がダッシュしない回も作る。
+        // どの筋書きでも、勝者が前に出るのはゴール直前にする（judge で確認）
         let story = 'solo';
         if (n > 1) {
-            story = pick(['comeback', 'comeback', 'scare', 'photo']);
-            // どの筋書きでも、勝者が前に出るのはゴール直前にする
+            const rival = pick(losers);
+            story = pick(['comeback', 'scare', 'photo', 'steal', 'duel', 'decoy']);
+
             if (story === 'comeback') {
-                // 序盤もたつく → ゴール前の猛ダッシュで差し切る
+                // 序盤もたつく → ゴール前の猛ダッシュで差し切る。先に別のネコも仕掛ける
                 scale(w, 0, 0.7, rand(0.74, 0.86));
                 if (Math.random() < 0.5) addFall(w, rand(0.16, 0.32));
-                addDash(w, rand(0.8, 0.86), rand(0.12, 0.17));
+                addDash(rival, rand(0.7, 0.78), rand(0.12, 0.16));
+                addDash(w, rand(0.82, 0.88), rand(0.1, 0.14));
             } else if (story === 'scare') {
                 // 先頭を走る → こけて抜かれる → 最後に取り返す
                 scale(w, 0, 0.5, rand(1.08, 1.18));
                 addFall(w, rand(0.52, 0.64));
+                if (Math.random() < 0.6) addDash(rival, rand(0.74, 0.84), rand(0.1, 0.14));
                 addDash(w, rand(0.86, 0.9), rand(0.09, 0.12));
-            } else {
-                // 写真判定: 別のネコが粘り、ゴール前で並ぶ
-                const rival = pick(losers);
+            } else if (story === 'photo') {
+                // 写真判定: 粘るネコが終盤に仕掛けるが、勝者は淡々と並びかける（ダッシュなし）
                 scale(rival, 0.15, 0.9, rand(1.08, 1.16));
-                addDash(w, rand(0.88, 0.92), rand(0.07, 0.09));
+                addDash(rival, rand(0.78, 0.86), rand(0.1, 0.14));
+                scale(w, 0.75, 1, rand(1.06, 1.12));
+            } else if (story === 'steal') {
+                // 先頭が最後にこけて、すぐ後ろの勝者が拾う（ダッシュなし）
+                scale(rival, 0.1, 0.86, rand(1.1, 1.18));
+                addDash(rival, rand(0.62, 0.72), rand(0.1, 0.14));
+                addFall(rival, rand(0.86, 0.9));
+                scale(w, 0.6, 1, rand(1.04, 1.1));
+            } else if (story === 'duel') {
+                // 2匹が同時に仕掛けて、競り合いのままゴール
+                const t = rand(0.8, 0.86);
+                addDash(rival, t, rand(0.12, 0.15));
+                addDash(w, t + rand(-0.02, 0.02), rand(0.12, 0.15));
+            } else {
+                // おとり: 終盤に派手に仕掛けたネコが届かず、勝者はダッシュなしで差す
+                addDash(rival, rand(0.76, 0.86), rand(0.12, 0.16));
+                if (Math.random() < 0.5) {
+                    const other = pick(losers);
+                    if (other !== rival) addDash(other, rand(0.7, 0.8), rand(0.1, 0.14));
+                }
+                scale(w, 0.7, 1, rand(1.05, 1.12));
             }
-            // ほかのネコにも見せ場
-            if (Math.random() < 0.75) addFall(pick(losers), rand(0.22, 0.78));
-            if (Math.random() < 0.6) addDash(pick(losers), rand(0.25, 0.6), rand(0.1, 0.16));
+
+            // ほかのネコにも見せ場（序盤〜中盤）
+            if (Math.random() < 0.7) addFall(pick(losers), rand(0.22, 0.7));
+            if (Math.random() < 0.45) addDash(pick(losers), rand(0.25, 0.55), rand(0.1, 0.16));
         }
 
         // 積み上げて距離に。各ネコの最終位置にそろえる
