@@ -813,6 +813,7 @@
             'draft/nominations': null,
             'draft/currentRound': 1,
             'draft/lottery': null,
+            'draft/rouletteLog': null,
             'draft/settings/revealed': null,
             'draft/settings/allIn': null
         })
