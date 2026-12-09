@@ -10908,3 +10908,28 @@ body #lotteryModal .mg-gara-hist-l {
     body .app.app-board .ps-value { font-size: 20px; }
 }
 /* @@END-BOARD-WIDE2@@ */
+
+/* 横幅は画面上で最大 1672px まで（中央寄せ）。拡大率もそこで頭打ちにする。
+   max-width は拡大前の値なので 1672 ÷ 拡大率 で指定する */
+@media (min-width: 1400px) {
+    .app.app-board { max-width: 1492px; }
+}
+@media (min-width: 1600px) {
+    .app.app-board { max-width: 1306px; }
+}
+@media (min-width: 1800px) {
+    .app.app-board { zoom: 1.42; max-width: 1177px; }
+}
+/* @@END-BOARD-MAX1672@@ */
+
+/* 配信用（?obs=1）も同じ幅にそろえる */
+@media (min-width: 1400px) {
+    body.obs-mode .app.app-board { max-width: 1492px; }
+}
+@media (min-width: 1600px) {
+    body.obs-mode .app.app-board { max-width: 1306px; }
+}
+@media (min-width: 1800px) {
+    body.obs-mode .app.app-board { max-width: 1177px; }
+}
+/* @@END-BOARD-MAX1672-OBS@@ */
