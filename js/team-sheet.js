@@ -14,7 +14,8 @@
         settings: { totalRounds: D.DEFAULT_ROUNDS, hidePicks: false, revealed: {} },
         players: '',
         roulette: '',
-        fromUrl: false
+        fromUrl: false,
+        prevRecord: null
     };
 
     let poolFilter = '';
@@ -29,6 +30,7 @@
         state.fromUrl = !!urlTeam;
         state.teamId = urlTeam || safeStorageGet(STORAGE_KEY);
         bindEvents();
+        loadPrevRecord();
         D.watchLive();
 
         db.ref('draft').on('value', snapshot => {
@@ -268,6 +270,51 @@
             .sort((a, b) => D.rouletteSlotIndex(a) - D.rouletteSlotIndex(b));
     }
 
+    /* ---------- 前回のドラフトで指名した選手 ---------- */
+
+    // data/archive/ の最新の回を読む。Firebase は触らない
+    function loadPrevRecord() {
+        fetch('data/archive/index.json', { cache: 'no-store' })
+            .then(res => res.ok ? res.json() : [])
+            .then(list => {
+                if (!Array.isArray(list) || !list.length) return null;
+                const latest = list.slice()
+                    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+                    .pop();
+                return fetch('data/archive/' + latest.id + '.json', { cache: 'no-store' })
+                    .then(res => res.ok ? res.json() : null);
+            })
+            .then(rec => {
+                if (!rec || !rec.draft) return;
+                state.prevRecord = rec;
+                renderPool();
+            })
+            .catch(() => { /* 過去の結果が無くても指名はできる。黙って諦める */ });
+    }
+
+    // いまの監督が前回指名した選手。見つからなければ null
+    function prevPicks() {
+        const rec = state.prevRecord;
+        const me = state.teams[state.teamId];
+        if (!rec || !me || !me.name) return null;
+
+        const past = rec.draft || {};
+        const pastTeams = past.teams || {};
+        // チームIDは回ごとに別人に割り当てられる。監督名で突き合わせる
+        const myKey = Object.keys(pastTeams).find(id =>
+            D.normalizeName(pastTeams[id].name || '') === D.normalizeName(me.name));
+        if (!myKey) return null;
+
+        const names = new Set();
+        Object.keys(past.nominations || {}).forEach(round => {
+            const nom = past.nominations[round][myKey];
+            if (nom && nom.status === 'confirmed' && nom.playerName) {
+                names.add(D.normalizeName(nom.playerName));
+            }
+        });
+        return names.size ? names : null;
+    }
+
     // ロック判定に使う情報をまとめて作る
     function lockContext() {
         const pool = D.playerPool({ players: state.players });
@@ -323,6 +370,7 @@
         block.classList.remove('hide');
 
         const ctx = lockContext();
+        const prev = prevPicks();
         const current = D.normalizeName(document.getElementById('player-name').value);
         const isLocked = name => !!lockReason(name, ctx);
 
@@ -361,6 +409,11 @@
                     '<span class="by">' + D.esc(locked.text) + '</span>';
             } else {
                 if (key === current) btn.classList.add('selected');
+                // 前回指名した選手は選べる。目印だけ出す
+                if (prev && prev.has(key)) {
+                    btn.classList.add('is-prev-pick');
+                    btn.title = '前回のドラフトで指名した選手です';
+                }
                 const rival = ctx.others.get(key) && ctx.others.get(key).name;
                 btn.innerHTML = D.esc(name) +
                     (rival ? '<span class="by">VS ' + D.esc(rival) + '</span>' : '');

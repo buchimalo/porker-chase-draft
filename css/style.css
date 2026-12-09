@@ -10837,3 +10837,30 @@ body #lotteryModal .mg-gara-hist-l {
 }
 /* @@END-r12b@@ */
 /* @@DELUXE-END@@ */
+
+
+/* ==================================================================
+   前回のドラフトで指名した選手
+   ------------------------------------------------------------------
+   選べなくはしない。縛りは人間が守るものなので、気づける印だけ出す。
+   ================================================================== */
+.pool-chip.is-prev-pick:not(.taken) {
+    border: 1px dashed var(--blue);
+    color: var(--blue);
+}
+
+.pool-chip.is-prev-pick:not(.taken)::after {
+    content: "前回";
+    margin-left: 6px;
+    font-family: var(--font-disp);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    opacity: .9;
+}
+
+.pool-chip.is-prev-pick.selected,
+.pool-chip.is-prev-pick.selected::after {
+    color: var(--on-accent);
+    border-color: var(--on-accent);
+}
