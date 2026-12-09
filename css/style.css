@@ -10864,3 +10864,47 @@ body #lotteryModal .mg-gara-hist-l {
     color: var(--on-accent);
     border-color: var(--on-accent);
 }
+
+/* @@BOARD-WIDE@@ メインボード: PC・配信では横幅いっぱいに広げ、文字も含めて全体を拡大する。
+   基準の幅（1180px＋余白）を画面幅に合わせて段階的に拡大する。スマホ・タブレット幅は変えない */
+@media (min-width: 1400px) {
+    .app.app-board { max-width: none; zoom: 1.12; }
+}
+@media (min-width: 1600px) {
+    .app.app-board { zoom: 1.28; }
+}
+@media (min-width: 1800px) {
+    .app.app-board { zoom: 1.42; }
+}
+@media (min-width: 2000px) {
+    .app.app-board { zoom: 1.56; }
+}
+@media (min-width: 2400px) {
+    .app.app-board { zoom: 1.85; }
+}
+@media (min-width: 3000px) {
+    .app.app-board { zoom: 2.3; }
+}
+@media (min-width: 3600px) {
+    .app.app-board { zoom: 2.8; }
+}
+/* @@END-BOARD-WIDE@@ */
+
+/* 広い画面では、小さい文字（ラベル・チーム名・番号）をもう一段上げる */
+@media (min-width: 1240px) {
+    .app.app-board { max-width: none; }
+}
+@media (min-width: 1400px) {
+    body .app.app-board .brand-title { font-size: 18px; }
+    body .app.app-board .brand-sub { font-size: 12px; }
+    body .app.app-board .round-badge .unit { font-size: 12px; }
+    body .app.app-board .topbar-actions .btn2 { font-size: 14px; }
+    body .app.app-board .progress-label { font-size: 14px; }
+    body .app.app-board .pick-name { font-size: 20px; }
+    body .app.app-board .pick-order { font-size: 13px; }
+    body .app.app-board .pick-player.is-empty { font-size: 16px; }
+    body .app.app-board .pick-tags .tag { font-size: 13px; }
+    body .app.app-board .ps-label { font-size: 13px; }
+    body .app.app-board .ps-value { font-size: 20px; }
+}
+/* @@END-BOARD-WIDE2@@ */
